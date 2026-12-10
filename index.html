@@ -110,6 +110,9 @@
   .mark.ko{background:#3a2626;color:#f15e6c}
   .mark.ok::before{content:'✓'} .mark.ko::before{content:'✗'}
   .guess{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .whstat{margin-top:16px;font-size:13px;color:var(--muted)}
+  .whstat i{display:inline-block;vertical-align:middle;width:120px;height:4px;border-radius:2px;background:#333;margin-left:8px;overflow:hidden}
+  .whstat i b{display:block;height:100%;background:var(--accent);transition:width .3s}
   .prunenote{font-size:13px;color:#ffd58a;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .prunenote .btn{padding:5px 12px;font-size:13px}
   .val.masked{filter:blur(13px)}
@@ -297,6 +300,7 @@
       <p>Connecte ton compte Spotify Premium pour jouer.</p>
       <button class="btn" id="loginBtn">Se connecter avec Spotify</button>
       <p style="margin-top:18px"><a href="#" id="editClientId">Modifier le Client ID</a></p>
+      <p class="whstat" hidden></p>
     </div></div>
   </section>
 
@@ -305,6 +309,7 @@
     <div class="picker">
       <h2>Choisis une playlist</h2>
       <p class="sub">Les morceaux seront tirés au hasard dans cette playlist.</p>
+      <p class="whstat" hidden></p>
       <div class="pl-tools">
         <input type="search" id="plSearch" placeholder="Rechercher une playlist…">
         <label><input type="checkbox" id="plMine" checked> Seulement mes playlists</label>
@@ -321,6 +326,7 @@
         <h2 id="welcomeTitle">Playlist prête</h2>
         <p id="welcomeSub"></p>
         <button class="btn" id="startBtn">Lancer la partie</button>
+        <p class="whstat" hidden></p>
       </div>
 
       <button class="cover masked" id="cover" hidden title="Cliquer pour révéler">
@@ -1399,7 +1405,7 @@ function whLoad(){
     if (m.type === 'progress') whProgress(m.p);
     else if (m.type === 'note') elog(m.text);
     else if (m.type === 'ready') {
-      wh.ready = true; wh.loading = false; wh.device = m.device;
+      wh.ready = true; wh.loading = false; wh.device = m.device; whStatus(null);
       elog('Whisper prêt (' + (m.device === 'webgpu' ? 'carte graphique' : 'processeur') + ')', 'act');
       if (ear.on && useWhisper()) { earKill(); whCaptureStart(); } // on remplace l'écoute de Chrome
       if (ear.on && useHybrid()) whCaptureStart();                 // Chrome continue de repérer ta voix
@@ -1413,7 +1419,7 @@ function whLoad(){
   elog('chargement de Whisper…');
 }
 function whFail(msg){
-  wh.failed = true; wh.loading = false; wh.ready = false;
+  wh.failed = true; wh.loading = false; wh.ready = false; whStatus(null);
   try { wh.worker?.terminate(); } catch {}
   wh.worker = null;
   whCaptureStop();
@@ -1429,9 +1435,21 @@ function whProgress(p){
   const total = f.reduce((s, x) => s + x.total, 0), loaded = f.reduce((s, x) => s + x.loaded, 0);
   if (total < 5e6) return; // seulement les petits fichiers de configuration pour l'instant
   const pct = Math.floor(loaded / total * 100);
-  if (pct === wh.lastPct || (pct % 10 && pct !== 100)) return;
+  if (pct === wh.lastPct) return;
   wh.lastPct = pct;
-  elog('chargement de Whisper : ' + pct + ' % (' + Math.round(total / 1e6) + ' Mo, une seule fois)');
+  whStatus(pct, total);
+  if (pct % 10 === 0) elog('chargement de Whisper : ' + pct + ' % (' + Math.round(total / 1e6) + ' Mo, une seule fois)');
+}
+// Progression visible sur les écrans d'accueil (connexion, playlists, avant la partie) ; disparaît une fois prêt
+function whStatus(pct, total){
+  for (const el of document.querySelectorAll('.whstat')) {
+    if (pct == null) { el.hidden = true; continue; }
+    el.hidden = false;
+    el.innerHTML = '';
+    el.append(document.createTextNode(pct >= 100 ? 'Reconnaissance vocale : préparation…' : 'Téléchargement de la reconnaissance vocale (une seule fois, ' + Math.round(total / 1e6) + ' Mo) : ' + pct + ' %'));
+    const bar = document.createElement('i'), fill = document.createElement('b');
+    fill.style.width = pct + '%'; bar.append(fill); el.append(bar);
+  }
 }
 
 // Capture du micro (avec annulation d'écho : la musique jouée par la page est en grande partie retirée)
@@ -2320,10 +2338,13 @@ document.addEventListener('keydown', ev => {
 
 /* ===================== Démarrage ===================== */
 (async () => {
+  // Whisper se télécharge dès l'ouverture du site, même avant la connexion à Spotify
+  // (une seule fois : ensuite il est relu depuis le cache du navigateur, qu'on demande de ne pas effacer)
+  navigator.storage?.persist?.().catch(() => {});
+  whLoad();
   await handleRedirect();
   if (!getTok()) { setView('login'); return; }
   initPlayer();
-  whLoad(); // télécharge Whisper en arrière-plan pendant que tu choisis ta playlist
   await showPicker();
   // Recharger directement la dernière playlist utilisée
   const last = LS.get('bt_playlist');
