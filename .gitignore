@@ -1,1 +1,8 @@
-.vercel
+# Jamais publié : ancien script (contient le Client secret), données locales
+blindtestify.py
+.spotify_random_seek_cache
+Albums/
+*.env
+.env*
+.claude/
+__pycache__/
