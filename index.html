@@ -989,6 +989,22 @@ function remoteWakeUp(){
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteWake.req) remoteWakeUp(); });
 // toucher un message le ferme (sauf le bouton « Ouvrir Spotify »)
 $('#toast').addEventListener('click', e => { if (!e.target.closest('a')) { $('#toast').className = 'toast'; clearTimeout(toastTimer); } });
+// L'app Spotify d'un téléphone ignore souvent la position demandée au lancement (le morceau part du début) :
+// une fois le morceau lancé, on le place à la bonne position (entre 20 et 50 %…), puis on vérifie.
+async function remoteEnsurePos(entry){
+  const here = () => current === entry && player instanceof RemotePlayer && !userPaused;
+  const seek = () => api('/me/player/seek?position_ms=' + Math.round(entry.pos) + (deviceId ? '&device_id=' + encodeURIComponent(deviceId) : ''), { method: 'PUT' }).catch(() => {});
+  if (!entry.pos || entry.pos < 5000) return;
+  for (const wait of [900, 1800]) {
+    await sleep(wait); if (!here()) return;
+    let j = null; try { j = await api('/me/player'); } catch {}
+    if (!here()) return;
+    const at = j?.progress_ms;
+    if (at != null && j.item && Math.abs(at - entry.pos) < 8000) return; // déjà au bon endroit
+    elog('Spotify est parti du début : je place le morceau à ' + Math.round(entry.pos / 1000) + ' s');
+    await seek(); setTimeout(() => player?.poll?.(), 500);
+  }
+}
 // La musique joue (Spotify le confirme) : le message « Spotify endormi » n'a plus lieu d'être
 function remoteAwake(){
   if (!remoteWake.req) return;
@@ -1281,7 +1297,7 @@ async function playEntry(entry){
     else if (e.status === 404 || e.status === 502) { await sleep(1200); try { await req(); } catch (e2) { toast('Lecture impossible : ' + e2.message, true); } }
     else toast('Lecture impossible : ' + e.message, true);
   }
-  if (player instanceof RemotePlayer) setTimeout(() => player.poll(), 600);
+  if (player instanceof RemotePlayer) { setTimeout(() => player.poll(), 600); remoteEnsurePos(entry); }
   if (!ear.speaking && !ear.ducked) player?.setVolume(settings.volume); // volume normal au début du morceau
   $('#nowCount').textContent = 'Morceau ' + (hIdx + 1) + ' / ' + roundsLabel();
   if (settings.repeat === 'one') applyRepeat(); // Spotify : répéter ce titre-ci
