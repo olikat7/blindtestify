@@ -1264,6 +1264,19 @@ function voiceStop(){
   voicePaused = true;
   player.pause();
   elog('musique arrêtée : je t\'écoute', 'act');
+  watchVoicePause();
+}
+// Filet de sécurité (surtout en mode Chrome seul, ex. pendant le premier chargement de Whisper) :
+// si tu ne dis plus rien et qu'aucun verdict ni analyse n'est en cours, la musique reprend après 3 s
+let voiceWatch = null;
+function watchVoicePause(){
+  clearInterval(voiceWatch);
+  voiceWatch = setInterval(() => {
+    if (!voicePaused) { clearInterval(voiceWatch); return; }
+    if (ear.busy || ear.speaking || ear.buf.length || ear.interim || wh.seg || wh.pending || waitingVerdict()) return;
+    if (Date.now() - (ear.lastVoice || 0) < 3000) return;
+    clearInterval(voiceWatch); voiceResume();
+  }, 500);
 }
 // La musique reprend (fausse alerte, commande, ou fin de l'annonce sans enchaînement)
 function voiceResume(){
@@ -1738,6 +1751,7 @@ function earInterim(t){
   // Des mots, mais la jauge n'est pas passée à l'orange : ce sont sans doute les paroles de la chanson
   if (!ear.ducked && !wh.seg && !voiceLoud(1500) && !matchCommand([t])) return;
   if (useHybrid()) { if (wh.seg) hybConfirm(); else hybBegin(); } // Chrome entend des mots : Whisper prend ta phrase
+  else if (current && !current.answered && !allRevealed()) voiceStop(); // Chrome seul : la musique s'arrête aussi
   ear.lastVoice = Date.now();
   $('#heard').textContent = '« ' + t.trim() + ' … »';
   $('#heard').classList.remove('ignored');
@@ -1779,6 +1793,7 @@ function earFinal(alts, conf, fromWhisper){
   }
   if (Date.now() - (ear.hushed || 0) < 2000) { ear.hushed = 0; return; } // le « tais-toi » déjà traité
   ear.lastVoice = ear.lastText = Date.now();
+  if (!useHybrid() && !fromWhisper && current && !current.answered && !allRevealed()) voiceStop(); // Chrome seul : musique arrêtée
   duck(); // de vrais mots compris : on baisse la musique pendant que tu continues de parler
   elog('entendu : « ' + alts.slice(0, 3).join(' | ') + ' »' + (conf ? ' (' + Math.round(conf * 100) + ' %)' : '') + (conf === 0.5 ? ' (provisoire)' : ''));
   ear.buf.push(alts); ear.conf = Math.max(ear.conf, conf);
@@ -1846,7 +1861,7 @@ function asksVerdict(cands){
 function evaluateSaid(e){ return e.said.length ? evaluate(e, candidates({ text: e.saidText, parts: e.said })) : { artist: false, title: false }; }
 function scheduleDecision(e){
   clearTimeout(e.decideTimer);
-  const hyb = settings.engine === 'hybrid';
+  const hyb = useHybrid(); // Whisper pas encore chargé = mode Chrome seul (pas de « incorrect » sur un simple bruit)
   e.waiting = true; // la musique reste au minimum jusqu'au verdict
   const tick = () => {
     if (current !== e || e.answered || allRevealed()) { e.waiting = false; return; }
