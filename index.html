@@ -617,7 +617,9 @@ function micDenied(e){
 // Les contextes audio démarrent « en veille » sur iPhone tant qu'on n'a pas touché l'écran : on les réveille au toucher
 const audioCtxs = new Set();
 function newCtx(){ const c = new (window.AudioContext || window.webkitAudioContext)(); audioCtxs.add(c); c.resume?.().catch(() => {}); return c; }
-function ctxWake(){ for (const c of audioCtxs) { if (c.state === 'closed') audioCtxs.delete(c); else if (c.state !== 'running') c.resume().catch(() => {}); } }
+function ctxWake(){
+  if (IOS && REMOTE() && !ear.on && !ear.ptt) return; // iPhone télécommande : le son de la page reste en veille hors micro (sinon Spotify est coupé)
+  for (const c of audioCtxs) { if (c.state === 'closed') audioCtxs.delete(c); else if (c.state !== 'running') c.resume().catch(() => {}); } }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, ctxWake, true);
 // Où sort la musique : dans la page (lecteur Spotify intégré, ordinateur) ou dans l'app Spotify
 // (la page sert alors de télécommande : obligatoire sur téléphone, Spotify n'y joue pas dans une page)
@@ -1058,10 +1060,16 @@ function silentWavUrl(){
   for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
   return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
 }
+// la voix des annonces doit être « débloquée » par un geste de l'utilisateur (iPhone)
+function ttsUnlock(){
+  if (ear.ttsUnlocked || !('speechSynthesis' in window)) return;
+  ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
+}
 function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une action de l'utilisateur)
   if (REMOTE()) { // télécommande : pas de son silencieux (sur téléphone, il couperait l'app Spotify)
-    // la voix des annonces doit être « débloquée » par un geste de l'utilisateur (iPhone)
-    if (!ear.ttsUnlocked && 'speechSynthesis' in window) { ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {} }
+    // iPhone : la voix est débloquée à l'appui sur le micro (Spotify est alors coupé de toute façon) ;
+    // la débloquer ici, au lancement, coupait la musique que tu venais de lancer dans Spotify
+    if (!IOS) ttsUnlock();
     return;
   }
   if (!silentAudio) {
@@ -2163,6 +2171,7 @@ function pttStart(){
   if (!wh.ready) { toast(wh.failed ? 'La reconnaissance vocale n\'a pas pu démarrer sur ce téléphone.' : 'La reconnaissance vocale se charge encore, réessaie dans un instant.', true); return; }
   ear.ptt = true;
   voiceStop(); // iOS couperait Spotify de toute façon en ouvrant le micro
+  ttsUnlock(); ctxWake(); // geste de l'utilisateur : la voix et le son de la page peuvent démarrer
   earStart();
   clearTimeout(ear.pttTimer);
   const t0 = Date.now(), check = () => { // rien dit en 8 s (ou micro ouvert plus de 20 s) : on referme
@@ -2181,7 +2190,10 @@ function pttRelease(phrase){ // le micro est rendu à l'iPhone ; l'analyse de la
   ear.on = false; clearTimeout(ear.restartTimer);
   earKill(); whCaptureStop(); levelStop();
   vadStop().then(() => {
-    if (!ear.on) micRelease(); // le micro est vraiment rendu (iOS laisse Spotify rejouer)…
+    if (!ear.on) { // le micro est vraiment rendu, et le son de la page mis en veille (iOS laisse Spotify rejouer)…
+      micRelease();
+      for (const c of audioCtxs) if (c.state === 'running') c.suspend().catch(() => {});
+    }
     if (phrase) setTimeout(() => { if (voicePaused && !userPaused) { elog('micro rendu : Spotify relancé pendant l\'analyse (sinon iOS l\'endort)'); voiceResume(); } }, 150);
   });
   renderAnswer();
