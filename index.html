@@ -475,9 +475,9 @@
   <div class="set">
     <label>Musique jouée</label>
     <select id="sOutput" style="background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;max-width:100%">
-      <option value="auto">Automatique : morceaux complets sur ordinateur, extraits sur iPhone, app Spotify sur Android</option>
-      <option value="page">Dans cette page (morceaux complets, ordinateur seulement)</option>
-      <option value="preview">Extraits de 30 s joués par cette page (Deezer, marche sur iPhone)</option>
+      <option value="auto">Automatique : dans cette page sur ordinateur, dans l'app Spotify sur téléphone</option>
+      <option value="page">Dans cette page (ordinateur seulement)</option>
+      <option value="preview">Extraits de 30 s joués par cette page (Deezer)</option>
       <option value="remote">Dans l'app Spotify (la page sert de télécommande)</option>
     </select>
     <div id="devRow" hidden style="margin-top:10px">
@@ -606,8 +606,9 @@ function ctxWake(){ for (const c of audioCtxs) { if (c.state === 'closed') audio
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, ctxWake, true);
 // Où sort la musique : dans la page (lecteur Spotify intégré, ordinateur) ou dans l'app Spotify
 // (la page sert alors de télécommande : obligatoire sur téléphone, Spotify n'y joue pas dans une page)
-// Extraits de 30 s (Deezer) joués par la page : automatique sur iPhone (voir PreviewPlayer)
-const PREVIEW = () => settings.output === 'preview' || ((settings.output || 'auto') === 'auto' && IOS);
+// Extraits de 30 s (Deezer) joués par la page : seulement si on le choisit (sur iPhone, iOS dégrade le son
+// dès que le micro est ouvert : l'iPhone sert plutôt de télécommande Spotify)
+const PREVIEW = () => settings.output === 'preview';
 const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.output !== 'page' && MOBILE));
 const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
