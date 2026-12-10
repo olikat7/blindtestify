@@ -856,7 +856,13 @@ class RemotePlayer {
     const sep = path.includes('?') ? '&' : '?';
     try { await api('/me/player/' + path + (this.dev ? sep + 'device_id=' + encodeURIComponent(this.dev) : ''), opts); }
     catch (e) {
-      if (e.status === 404) { deviceId = this.dev = null; updateDot(); remoteHelp(); }
+      // 404 : Spotify ne considère plus l'appareil comme actif (l'app a été interrompue, ou s'est endormie)
+      if (e.status === 404) {
+        if (!path.startsWith('play')) return; // pause / position : rien ne joue, sans gravité
+        const d = await remotePick(true); // on relance la musique : on réveille l'appareil en lui transférant la lecture
+        try { if (!d) throw e; await api('/me/player', { method: 'PUT', body: { device_ids: [d.id], play: true } }); }
+        catch { deviceId = this.dev = null; updateDot(); remoteHelp(); }
+      }
       // 403 : déjà en pause / déjà en lecture, ou commande refusée par l'appareil : sans gravité
       else if (e.status !== 403) elog('Spotify : ' + e.message, 'err');
     }
@@ -903,7 +909,7 @@ async function remotePick(quiet){
   return d || null;
 }
 function remoteHelp(){
-  toast('Ouvre l\'app Spotify' + (MOBILE ? ' sur ce téléphone' : '') + ', lance n\'importe quel morceau, puis reviens ici et réessaie.', true);
+  toast('Spotify ne répond pas : ouvre l\'app Spotify' + (MOBILE ? ' sur ce téléphone' : '') + ', lance n\'importe quel morceau, puis reviens ici et appuie sur lecture.', true);
 }
 function onPlayerState(s){
   const was = pState && pState.paused;
@@ -1637,10 +1643,16 @@ const useHybrid = () => settings.engine === 'hybrid' && wh.ready && !!SR;
 // Téléphones et tablettes : le modèle « base » (200 Mo) faisait planter la page pendant la préparation
 // (iPhone) → modèle « tiny » (environ 40 Mo), sur le processeur. Et si Whisper a fait planter la page
 // deux fois de suite pendant son chargement, il n'est plus chargé (Réglages → changer de modèle pour réessayer).
-function whModel(){ return MOBILE ? WHISPER_MODELS.tiny : WHISPER_MODELS[settings.whisperModel] || WHISPER_MODELS.base; }
+// Téléphone : « base » en version compressée (q8, environ 75 Mo, bien meilleur que « tiny » sur les noms) ;
+// si son chargement n'a pas abouti (plantage), on passe pour de bon à « tiny » (environ 40 Mo)
+function whModel(){ return MOBILE ? (LS.get('bt_wh_mob') === 'tiny' ? WHISPER_MODELS.tiny : WHISPER_MODELS.base) : WHISPER_MODELS[settings.whisperModel] || WHISPER_MODELS.base; }
 function whLoad(){
   if (settings.engine === 'chrome' || wh.worker || wh.failed) return;
-  const tries = +(LS.get('bt_wh_tries') || 0);
+  let tries = +(LS.get('bt_wh_tries') || 0);
+  if (MOBILE && tries >= 1 && LS.get('bt_wh_mob') !== 'tiny') {
+    LS.set('bt_wh_mob', 'tiny'); LS.del('bt_wh_tries'); tries = 0;
+    elog('Whisper « base » trop lourd pour ce téléphone : version légère (« tiny »)', 'err');
+  }
   if (tries >= 2) { wh.failed = true; elog('Whisper désactivé : son chargement a fait planter la page (Réglages → modèle pour réessayer)', 'err'); return; }
   LS.set('bt_wh_tries', String(tries + 1)); // remis à zéro quand Whisper est prêt
   wh.loading = true;
@@ -2664,7 +2676,7 @@ function readSettings(){
   const eng = $('#sEngine').value, mdl = $('#sModel').value;
   if (eng !== settings.engine || mdl !== settings.whisperModel) {
     const modelChanged = mdl !== settings.whisperModel;
-    if (modelChanged) LS.del('bt_wh_tries'); // nouveau modèle : on réessaie même après un plantage
+    if (modelChanged) { LS.del('bt_wh_tries'); LS.del('bt_wh_mob'); } // nouveau modèle : on réessaie même après un plantage
     settings.engine = eng; settings.whisperModel = mdl;
     if (modelChanged || eng === 'chrome') { // on repart de zéro
       try { wh.worker?.terminate(); } catch {}
