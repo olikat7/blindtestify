@@ -923,15 +923,12 @@ class RemotePlayer {
 }
 // Appareils Spotify disponibles : celui choisi avant, sinon celui qui joue, sinon un téléphone, sinon le premier
 async function remoteDevices(){ try { return (await api('/me/player/devices'))?.devices || []; } catch { return []; } }
-async function remotePick(quiet){
+async function remotePick(){
   if (!(player instanceof RemotePlayer)) return null;
   const list = await remoteDevices(), saved = LS.get('bt_device');
   const d = list.find(x => x.id === saved) || list.find(x => x.is_active) || list.find(x => /smartphone/i.test(x.type)) || list[0];
-  if (d) player.use(d); else if (!quiet) remoteHelp();
+  if (d) player.use(d);
   return d || null;
-}
-function remoteHelp(){
-  toast('Spotify ne répond pas : ouvre l\'app Spotify' + (MOBILE ? ' sur ce téléphone' : '') + ', lance n\'importe quel morceau, puis reviens ici et appuie sur lecture.', true);
 }
 // L'appareil Spotify ne répond plus : 404 (plus « actif »), 502 / 503 (Spotify n'arrive pas à le joindre :
 // sur iPhone, l'app mise en pause en arrière-plan est vite endormie par iOS)
@@ -953,11 +950,13 @@ async function remoteRetry(req){
 // Spotify endormi : un bouton ouvre l'app Spotify (ça la réveille) ; au retour sur la page, la lecture
 // demandée (morceau suivant ou reprise) est relancée toute seule. ▶ fait la même chose.
 const remoteWake = { req: null };
-function remoteAsleep(req){
-  remoteWake.req = req || null;
+function remoteAsleep(req, closed){
+  remoteWake.req = req || null; remoteWake.closed = !!closed;
   elog('Spotify endormi : ouvre l\'app Spotify puis reviens, la musique repartira toute seule', 'err');
   const t = $('#toast'); clearTimeout(toastTimer);
-  t.className = 'toast show err'; t.textContent = (IOS ? 'L\'app Spotify s\'est endormie sur l\'iPhone. ' : 'Spotify ne répond plus sur cet appareil. ');
+  t.className = 'toast show err';
+  t.textContent = closed ? (MOBILE ? 'L\'app Spotify est fermée ou endormie sur ce téléphone. ' : 'Aucune app Spotify ouverte. ')
+    : IOS ? 'L\'app Spotify s\'est endormie sur l\'iPhone. ' : 'Spotify ne répond plus sur cet appareil. ';
   const a = document.createElement('a'); a.href = 'spotify:'; a.className = 'btn'; a.textContent = 'Ouvrir Spotify';
   a.style.cssText = 'display:inline-block;margin:8px 0 4px;padding:7px 16px;text-decoration:none';
   t.append(document.createElement('br'), a, document.createElement('br'), 'puis reviens ici : la musique repartira toute seule.');
@@ -967,7 +966,7 @@ function remoteWakeUp(){
   const req = remoteWake.req; if (!req || !(player instanceof RemotePlayer)) return Promise.resolve(false);
   remoteWake.req = null; $('#toast').className = 'toast';
   elog('je relance Spotify…');
-  return remoteRetry(req).then(ok => { if (ok) setTimeout(() => player.poll(), 500); else remoteAsleep(req); return ok; });
+  return remoteRetry(req).then(ok => { if (ok) setTimeout(() => player.poll(), 500); else remoteAsleep(req, remoteWake.closed); return ok; });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteWake.req) remoteWakeUp(); });
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
@@ -1217,7 +1216,15 @@ async function prev(){
 }
 
 async function playEntry(entry){
-  if (!deviceId && player instanceof RemotePlayer && !(await remotePick())) return; // télécommande : aucun appareil Spotify ouvert
+  // télécommande sans aucun appareil Spotify (l'app est fermée, ou endormie par iOS) : bouton « Ouvrir Spotify »,
+  // et dès que tu reviens sur la page, le morceau démarre tout seul
+  if (!deviceId && player instanceof RemotePlayer && !(await remotePick())) {
+    remoteAsleep(async () => {
+      if (!deviceId) throw Object.assign(new Error('aucun appareil Spotify'), { status: 404 });
+      await playEntry(entry);
+    }, true);
+    return;
+  }
   if (!deviceId) { toast('Le lecteur se connecte encore… réessaie dans une seconde.', true); return; }
   stopListening(true);
   clearTimeout(autoNextTimer); autoNextTimer = null;
