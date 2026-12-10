@@ -139,6 +139,8 @@
            transition:box-shadow .09s linear, transform .1s}
   .mic.ear.loud{--ring:#f59e0b}
   .mic.ear.off,.mic.ear.busy,.mic.ear.hold{box-shadow:none}
+  /* iPhone, « appuyer pour répondre » : rouge et pulsant pendant que le micro écoute */
+  .mic.ear.talk{background:#f15e6c;color:#fff;animation:pulse 1.1s infinite;box-shadow:none}
   .mic.ear svg{width:32px;height:32px}
   .mic.ear #micLabel{display:none}
   .mic.ear .slash{display:none}
@@ -248,6 +250,18 @@
     .chip{min-width:0;padding:6px 10px;flex:0 1 auto}
     .score{gap:10px;font-size:13px;flex:none;white-space:nowrap}
     .meta{min-width:0;flex:1 1 100%}
+    /* écran de jeu compact : petite pochette, textes plus petits, bouton micro centré, visible sans faire défiler */
+    .stage{gap:12px;padding:12px 16px 16px}
+    .cover{width:min(130px,22vh)}
+    .cover .q{font-size:56px}
+    .label{font-size:10px;margin-top:7px;letter-spacing:1.2px}
+    .val.title{font-size:21px} .val.title.long{font-size:18px}
+    .val.artist{font-size:18px}
+    .val.album,.val.year{font-size:15px}
+    .mark{width:22px;height:22px;font-size:13px;margin:-3px 0 0 8px}
+    .countdown{margin-top:10px}
+    .answer{margin-top:12px;flex-direction:column;gap:8px;min-height:0;text-align:center}
+    .heard{font-size:14px}
     .btns{gap:18px}
     footer{padding:10px 14px}
     .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
@@ -1283,14 +1297,17 @@ function renderAnswer(){
   $('#meter').hidden = true; // remplacée par le cercle autour du micro
   $('#earLog').hidden = !(hf && settings.showLog && earLines.length);
   $('#heard').hidden = hf && !settings.showLog; // texte reconnu masqué avec le journal
-  if (PTT()) { // iPhone qui joue la musique : un bouton « Répondre » (le micro s'ouvre à l'appui)
+  if (PTT()) { // iPhone qui joue la musique : le gros bouton rond du micro, qui s'ouvre à l'appui
     $('#heard').hidden = false;
-    mic.className = 'mic' + (ear.on ? ' on' : '');
-    mic.disabled = !ear.on && (e.answered || allRevealed() || ear.busy === 'analyse');
-    $('#micLabel').textContent = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…'
-      : e.answered ? 'Réponse donnée' : allRevealed() ? 'Trop tard' : !wh.ready ? 'Reconnaissance vocale : chargement…' : 'Appuie pour répondre';
+    const closed = e.answered || allRevealed() || !wh.ready;
+    mic.className = 'mic ear' + (ear.on ? ' talk' : ear.busy === 'analyse' ? ' busy' : closed ? ' hold' : '');
+    mic.disabled = !ear.on && (closed || ear.busy === 'analyse');
     mic.title = ear.on ? 'Appuie pour annuler' : 'Appuie, puis dis ta réponse';
+    mic.setAttribute('aria-label', mic.title);
+    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
+      : !closed ? 'Appuie sur le micro pour répondre' : '';
     if (e.answered && e.heard) showHeard(e.heard, false);
+    else if (tip || !e.heard) $('#heard').textContent = tip;
   } else if (hf) {
     mic.className = 'mic ear' + (!ear.on ? ' off' : ear.busy === 'analyse' ? ' busy' : ear.busy ? ' hold' : '');
     mic.disabled = false;
@@ -1834,7 +1851,7 @@ function vadSpeechEnd(audio){
   wh.seg = null;
   micBusy('analyse'); elog('fin de ta phrase : analyse… (micro fermé)');
   const sent = whSendAudio(audio, 'vad');
-  if (ear.ptt) pttRelease(); // iPhone : micro rendu tout de suite
+  if (ear.ptt) pttRelease(true); // iPhone : micro rendu tout de suite, Spotify relancé
   if (!sent) hybFallback();
 }
 
@@ -2004,7 +2021,7 @@ function whSendAudio(audio, kind){
   wh.worker.postMessage({ type: 'run', id: ++wh.id, audio, langs: ['fr', 'en'], prompt: whPrompt(current),
     maxTokens: MOBILE ? 48 : 0 }, [audio.buffer]); // téléphone : une réponse courte suffit (le petit modèle peut « boucler »)
   if (kind) (wh.probeIds = wh.probeIds || new Map()).set(wh.id, kind);
-  if (ear.ptt) pttRelease(); // iPhone : phrase enregistrée, le micro est rendu
+  if (ear.ptt) pttRelease(true); // iPhone : phrase enregistrée, le micro est rendu et Spotify relancé
   return true;
 }
 // Contexte donné à Whisper : SEULEMENT des noms d'artistes (les noms propres sont ce qu'il écrit mal),
@@ -2108,11 +2125,17 @@ function pttStart(){
   };
   ear.pttTimer = setTimeout(check, 8000);
 }
-function pttRelease(){ // le micro est rendu à l'iPhone ; l'analyse de la phrase continue
+// phrase : true = ta phrase est enregistrée → Spotify est relancé tout de suite, pendant l'analyse
+// (en pause en arrière-plan, l'app Spotify est vite endormie par iOS et ne répond plus)
+function pttRelease(phrase){ // le micro est rendu à l'iPhone ; l'analyse de la phrase continue
   clearTimeout(ear.pttTimer); ear.ptt = false;
   if (!ear.on) return;
   ear.on = false; clearTimeout(ear.restartTimer);
-  earKill(); whCaptureStop(); levelStop(); vadStop().then(() => { if (!ear.on) micRelease(); });
+  earKill(); whCaptureStop(); levelStop();
+  vadStop().then(() => {
+    if (!ear.on) micRelease(); // le micro est vraiment rendu (iOS laisse Spotify rejouer)…
+    if (phrase) setTimeout(() => { if (voicePaused && !userPaused) { elog('micro rendu : Spotify relancé pendant l\'analyse'); voiceResume(); } }, 250); // …puis la musique repart
+  });
   renderAnswer();
 }
 function pttCancel(){ pttRelease(); setTimeout(voiceResume, 400); } // rien dit (ou annulé) : la musique reprend
