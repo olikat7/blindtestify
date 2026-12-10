@@ -753,7 +753,11 @@ function initPlayer(){
     pState = s; pStateAt = performance.now(); renderPlay(); syncMediaSession();
     document.body.classList.toggle('playing', !!(s && !s.paused)); // le vinyle du logo tourne pendant la lecture
     // la musique repart (sans passer par nos boutons) : un verdict mis en attente reprend
-    if (s && !s.paused && was && userPaused) musicResume(true); // relancée depuis l'appli Spotify : le micro revient aussi
+    if (s && !s.paused && was && userPaused) {
+      // juste après « stop » : c'est une relance parasite (ordre de lecture encore en route), on remet en pause
+      if (Date.now() - (ear.pausedAt || 0) < 5000) { player.pause(); elog('relance juste après la pause : annulée', 'err'); }
+      else musicResume(true); // relancée depuis l'appli Spotify : le micro revient aussi
+    }
     else if (s && !s.paused && was && !userPaused && current?.held && !current.answered) { current.held = false; ear.lastVoice = Date.now(); scheduleDecision(current); }
   });
   player.connect();
@@ -789,7 +793,7 @@ function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une 
     if ('mediaSession' in navigator) {
       const ms = navigator.mediaSession;
       const on = (a, f) => { try { ms.setActionHandler(a, f); } catch {} };
-      on('play', () => togglePlay(true));
+      on('play', () => { if (Date.now() - (ear.pausedAt || 0) > 3000) togglePlay(true); }); // pas de relance parasite juste après « stop »
       on('pause', () => togglePlay(false));
       on('nexttrack', () => next());
       on('previoustrack', () => prev());
@@ -1300,11 +1304,13 @@ function watchVoicePause(){
 // La musique reprend (fausse alerte, commande, ou fin de l'annonce sans enchaînement)
 function voiceResume(){
   if (!voicePaused) return;
+  // une phrase comprise attend d'être traitée (ex. « stop ») : la musique ne repart pas avant
+  if (ear.buf.length || ear.interim) return;
   voicePaused = false;
-  if (!userPaused) { player?.setVolume(settings.volume); player?.resume(); }
+  if (!userPaused) { player?.setVolume(settings.volume); player?.resume(); elog('musique relancée'); }
 }
 function musicPause(){
-  userPaused = true; voicePaused = false;
+  userPaused = true; voicePaused = false; ear.pausedAt = Date.now();
   clearTimeout(autoNextTimer); autoNextTimer = null;
   ear.sayId = (ear.sayId || 0) + 1; // l'annonce coupée ne touchera plus au volume
   if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -1954,7 +1960,9 @@ function earFinal(alts, conf, fromWhisper){
   duck(); // de vrais mots compris : on baisse la musique pendant que tu continues de parler
   elog('entendu : « ' + alts.slice(0, 3).join(' | ') + ' »' + (conf ? ' (' + Math.round(conf * 100) + ' %)' : '') + (conf === 0.5 ? ' (provisoire)' : ''));
   ear.buf.push(alts); ear.conf = Math.max(ear.conf, conf);
-  clearTimeout(ear.bufTimer); ear.bufTimer = setTimeout(earFlush, 1300);
+  // « stop » / « pause » seul : exécuté tout de suite, sans attendre la suite de la phrase
+  const quickStop = matchCommand(alts) === 'pause' && norm(alts[0]).split(' ').length <= 3;
+  clearTimeout(ear.bufTimer); ear.bufTimer = setTimeout(earFlush, quickStop ? 250 : 1300);
 }
 function earFlush(){
   clearTimeout(ear.bufTimer); ear.bufTimer = null;
