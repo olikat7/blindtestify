@@ -856,12 +856,11 @@ class RemotePlayer {
     const sep = path.includes('?') ? '&' : '?';
     try { await api('/me/player/' + path + (this.dev ? sep + 'device_id=' + encodeURIComponent(this.dev) : ''), opts); }
     catch (e) {
-      // 404 : Spotify ne considère plus l'appareil comme actif (l'app a été interrompue, ou s'est endormie)
-      if (e.status === 404) {
+      // 404 / 502 / 503 : l'appareil ne répond plus (l'app Spotify a été interrompue, ou s'est endormie)
+      if (REMOTE_GONE(e)) {
         if (!path.startsWith('play')) return; // pause / position : rien ne joue, sans gravité
-        const d = await remotePick(true); // on relance la musique : on réveille l'appareil en lui transférant la lecture
-        try { if (!d) throw e; await api('/me/player', { method: 'PUT', body: { device_ids: [d.id], play: true } }); }
-        catch { deviceId = this.dev = null; updateDot(); remoteHelp(); }
+        // on relance la musique : plusieurs essais, en réveillant l'appareil
+        if (!(await remoteRetry(() => api('/me/player/play' + (this.dev ? '?device_id=' + encodeURIComponent(this.dev) : ''), { method: 'PUT' })))) remoteAsleep();
       }
       // 403 : déjà en pause / déjà en lecture, ou commande refusée par l'appareil : sans gravité
       else if (e.status !== 403) elog('Spotify : ' + e.message, 'err');
@@ -894,6 +893,7 @@ class RemotePlayer {
     onPlayerState(j && j.item ? { paused: !j.is_playing, position: j.progress_ms || 0, duration: j.item.duration_ms || 0, loading: false } : (pState ? { ...pState, paused: true } : null));
   }
   use(d){
+    const same = d.id === this.dev;
     this.dev = deviceId = d.id; this.devName = d.name; this.devType = d.type || ''; this.noVolume = d.supports_volume === false; this.sent = null;
     LS.set('bt_device', d.id); updateDot();
     // le micro dépend de l'appareil : iPhone qui joue → « appuyer pour répondre », autre appareil → mains libres
@@ -902,7 +902,7 @@ class RemotePlayer {
       else if (settings.handsFree && !ear.on && !ear.userOff && !isPaused()) earStart();
       renderAnswer();
     }
-    elog('musique jouée sur « ' + d.name + ' »' + (this.noVolume ? ' (volume non réglable à distance)' : ''), 'act');
+    if (!same) elog('musique jouée sur « ' + d.name + ' »' + (this.noVolume ? ' (volume non réglable à distance)' : ''), 'act');
   }
 }
 // Appareils Spotify disponibles : celui choisi avant, sinon celui qui joue, sinon un téléphone, sinon le premier
@@ -916,6 +916,27 @@ async function remotePick(quiet){
 }
 function remoteHelp(){
   toast('Spotify ne répond pas : ouvre l\'app Spotify' + (MOBILE ? ' sur ce téléphone' : '') + ', lance n\'importe quel morceau, puis reviens ici et appuie sur lecture.', true);
+}
+// L'appareil Spotify ne répond plus : 404 (plus « actif »), 502 / 503 (Spotify n'arrive pas à le joindre :
+// sur iPhone, l'app mise en pause en arrière-plan est vite endormie par iOS)
+const REMOTE_GONE = e => [404, 502, 503].includes(e?.status);
+// Relance : on lui retransfère la lecture (ça le réveille souvent), puis on réessaie, jusqu'à 4 fois en 8 s environ
+async function remoteRetry(req){
+  for (const [n, wait] of [[1, 600], [2, 1200], [3, 2000], [4, 3000]]) {
+    await sleep(wait);
+    try {
+      const d = await remotePick(true);
+      if (d) { try { await api('/me/player', { method: 'PUT', body: { device_ids: [d.id], play: false } }); } catch {} await sleep(500); }
+      await req();
+      elog('Spotify a répondu (essai ' + n + ')', 'act');
+      return true;
+    } catch (e) { elog('Spotify ne répond pas (' + (e.status || e.message) + ') : essai ' + n + '/4', 'err'); }
+  }
+  return false;
+}
+function remoteAsleep(){
+  toast(IOS ? 'L\'app Spotify s\'est endormie sur l\'iPhone. Ouvre-la une seconde (sans rien toucher), reviens ici et appuie sur ▶.'
+            : 'Spotify ne répond plus sur cet appareil. Ouvre l\'app Spotify, puis reviens ici et appuie sur ▶.', true);
 }
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
@@ -1184,8 +1205,8 @@ async function playEntry(entry){
   const req = () => api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT', body: { uris: [entry.track.uri], position_ms: entry.pos } });
   try { await req(); }
   catch (e) {
-    if (e.status === 404 && player instanceof RemotePlayer) { // l'app Spotify s'est endormie : on cherche à nouveau
-      deviceId = null; if (await remotePick()) { try { await req(); } catch (e2) { remoteHelp(); } }
+    if (REMOTE_GONE(e) && player instanceof RemotePlayer) { // l'app Spotify ne répond plus : plusieurs essais
+      if (!(await remoteRetry(req))) remoteAsleep();
     }
     else if (e.status === 404 || e.status === 502) { await sleep(1200); try { await req(); } catch (e2) { toast('Lecture impossible : ' + e2.message, true); } }
     else toast('Lecture impossible : ' + e.message, true);
