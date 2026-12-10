@@ -1134,9 +1134,9 @@ function evaluate(e, cands){
   const album = keys.includes('album') && t.album ? cleanTitle(t.album) : '';
   let artist = false, title = false, alb = false, year = false;
   for (const c of cands) {
-    if (!artist) artist = artists.some(a => artistVariants(a).some(v => fuzzyContains(c, v)));
-    if (!title) title = fuzzyContains(c, cleanTitle(t.name));
-    if (!alb && album) alb = fuzzyContains(c, album);
+    if (!artist) artist = artists.some(a => artistVariants(a).some(v => nameMatch(c, v)));
+    if (!title) title = nameMatch(c, cleanTitle(t.name));
+    if (!alb && album) alb = nameMatch(c, album);
     if (!year && keys.includes('year')) year = saysYear(c, t);
   }
   return { artist, title, album: alb, year };
@@ -1368,6 +1368,18 @@ async function load(model, webgpu){
   asr = await pipeline('automatic-speech-recognition', model, opts('wasm'));
   return 'wasm';
 }
+// Transcription avec un « contexte » : les noms de la playlist sont présentés à Whisper comme du texte
+// déjà entendu, ce qui l'aide à écrire correctement les noms propres (Sepultura, Megadeth…)
+async function withPrompt(audio, lang, prompt){
+  const { processor, tokenizer, model } = asr;
+  const id = t => tokenizer.model.tokens_to_ids.get(t);
+  const feats = await processor(audio);
+  const pr = tokenizer.encode(' ' + prompt, { add_special_tokens: false }).slice(0, 180);
+  const prefix = [id('<|startofprev|>'), ...pr, id('<|startoftranscript|>'), id('<|' + lang + '|>'), id('<|transcribe|>'), id('<|notimestamps|>')];
+  if (prefix.some(x => x == null)) throw new Error('jetons inconnus');
+  const out = await model.generate({ ...feats, decoder_input_ids: prefix, max_new_tokens: 96 });
+  return tokenizer.decode(Array.from(out.tolist()[0]).map(Number).slice(prefix.length), { skip_special_tokens: true }).trim();
+}
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'load') {
     try {
@@ -1380,8 +1392,10 @@ self.onmessage = async ({ data: m }) => {
     const t0 = performance.now(), texts = [];
     try {
       for (const lang of m.langs) {
-        const out = await asr(m.audio, { language: lang, task: 'transcribe' });
-        texts.push((out && out.text || '').trim());
+        let text = null;
+        if (m.prompt) try { text = await withPrompt(m.audio, lang, m.prompt); } catch (e) { self.postMessage({ type: 'note', text: 'contexte ignoré : ' + (e && e.message || e) }); }
+        if (text == null) { const out = await asr(m.audio, { language: lang, task: 'transcribe' }); text = (out && out.text || '').trim(); }
+        texts.push(text);
       }
       self.postMessage({ type: 'text', id: m.id, texts, ms: Math.round(performance.now() - t0) });
     } catch (e) { self.postMessage({ type: 'text', id: m.id, texts, error: String(e && e.message || e) }); }
@@ -1697,12 +1711,23 @@ function whSend(seg){
 function whSendAudio(audio, kind){
   if (!wh.worker || !wh.ready || audio.length < 16000 * 0.25) return false;
   wh.pending++;
-  wh.worker.postMessage({ type: 'run', id: ++wh.id, audio, langs: ['fr', 'en'] }, [audio.buffer]);
+  wh.worker.postMessage({ type: 'run', id: ++wh.id, audio, langs: ['fr', 'en'], prompt: whPrompt(current) }, [audio.buffer]);
   if (kind) (wh.probeIds = wh.probeIds || new Map()).set(wh.id, kind);
   return true;
 }
+// Contexte donné à Whisper : le morceau en cours mêlé à une vingtaine d'autres de la playlist, dans le désordre
+// (jamais la bonne réponse seule : Whisper ne doit pas être poussé vers elle). Le même pour tout le morceau.
+function whPrompt(e){
+  if (!e || !tracks.length) return '';
+  if (e.prompt != null) return e.prompt;
+  const keys = keysOf(e), item = t => [keys.includes('artist') && t.artist, keys.includes('title') && cleanTitle(t.name), keys.includes('album') && t.album && cleanTitle(t.album)].filter(Boolean).join(', ');
+  const others = tracks.filter(t => t !== e.track).sort(() => Math.random() - 0.5);
+  const list = [item(e.track)]; let len = list[0].length;
+  for (const t of others) { const s = item(t); if (!s || len + s.length > 420) continue; list.push(s); len += s.length + 2; if (list.length >= 25) break; }
+  return e.prompt = list.sort(() => Math.random() - 0.5).join('. ') + '.';
+}
 // Phrases que Whisper « invente » sur du bruit ou de la musique
-const WH_JUNK = /sous-titr|amara|merci d.avoir regard|abonnez|thank you for watching|thanks for watching|^\W*$|^(merci|merci beaucoup|music|musique|thank you|thank you very much|thanks|you|bye|bye bye)\W*$|\[.*\]|\(.*\)|♪/i;
+const WH_JUNK = /sous-titr|amara|merci d.avoir regard|abonnez|thank you for watching|thanks for watching|^\W*$|^(merci|merci beaucoup|music|musique|thank you|thank you very much|thanks|you|bye|bye bye)\W*$|\[.*\]|\(.*\)|\*.*\*|♪/i;
 function whText(m){
   wh.pending = Math.max(0, wh.pending - 1);
   if (m.error) elog('Whisper : ' + m.error, 'err');
@@ -2230,6 +2255,59 @@ function lev(a, b){
   return prev[n];
 }
 const sim = (a, b) => 1 - lev(a, b) / Math.max(a.length, b.length, 1);
+
+/* ---------- comparaison au son ----------
+   Ce que Whisper écrit et le nom attendu sont réduits à leur « son » (à peu près comme on les prononce,
+   en français comme en anglais) : « Sépoultoura » ou « Sepoltura » ≈ « Sepultura ».
+   Garde-fou : accepté seulement si aucun autre nom de la playlist (artistes, titres, albums) ne sonne
+   autant comme ce que tu as dit. */
+const SND = new Map();
+function sound(s){
+  let r = SND.get(s); if (r !== undefined) return r;
+  r = (' ' + norm(s).split(' ').filter(w => !STOP.has(w)).join(' ') + ' ')
+    .replace(/x/g, 'ks').replace(/eau|au/g, 'o').replace(/oo|ou/g, 'u').replace(/ph/g, 'f')
+    .replace(/sch|[cs]h/g, 'j').replace(/th/g, 't').replace(/g([eiy])/g, 'j$1').replace(/gn/g, 'n')
+    .replace(/c([eiy])/g, 's$1').replace(/qu|ck|[cqk]/g, 'k').replace(/z/g, 's').replace(/w/g, 'u')
+    .replace(/y/g, 'i').replace(/h/g, '').replace(/eur |er /g, 'er ').replace(/ee|ea/g, 'i').replace(/ai|ei/g, 'e')
+    .replace(/([a-z])e /g, '$1 ')          // e muet final
+    .replace(/([a-z])[stdxp]+ /g, '$1 ')   // lettres finales muettes (« ras », « Death » à la française…)
+    .replace(/([a-z])e /g, '$1 ')
+    .replace(/ /g, '').replace(/(.)\1+/g, '$1');
+  SND.set(s, r); return r;
+}
+// les « sons » de tous les noms de la playlist en cours (recalculés quand la playlist change)
+let sndPool = { of: null, keys: [] };
+function soundPool(){
+  if (sndPool.of === tracks) return sndPool.keys;
+  const set = new Set();
+  for (const t of tracks || []) {
+    for (const a of (t.artist || '').split(', ')) for (const v of artistVariants(a)) set.add(sound(v));
+    set.add(sound(cleanTitle(t.name || ''))); if (t.album) set.add(sound(cleanTitle(t.album)));
+  }
+  set.delete('');
+  return (sndPool = { of: tracks, keys: [...set] }).keys;
+}
+function soundMatch(said, target){
+  const tk = sound(target); if (tk.length < 4) return false; // nom trop court : trop de risques de confusion
+  const W = norm(said).split(' ').filter(w => w && !STOP.has(w)); if (!W.length) return false;
+  const need = tk.length >= 8 ? 0.68 : tk.length >= 6 ? 0.72 : 0.75;
+  const pool = soundPool(), maxW = Math.min(W.length, tk.length >= 8 ? 6 : 4);
+  for (let size = 1; size <= maxW; size++)
+    for (let i = 0; i + size <= W.length; i++) {
+      const wk = sound(W.slice(i, i + size).join(' '));
+      if (Math.abs(wk.length - tk.length) > tk.length * 0.5) continue;
+      const s = sim(wk, tk); if (s < need) continue;
+      let rival = 0;
+      for (const p of pool) {
+        if (p === tk || Math.abs(p.length - wk.length) > wk.length * 0.5) continue;
+        rival = Math.max(rival, sim(wk, p)); if (rival >= s) break;
+      }
+      if (rival < s) return true;
+    }
+  return false;
+}
+// trouvé à l'orthographe près, ou au son
+const nameMatch = (said, target) => fuzzyContains(said, target) || soundMatch(said, target);
 function fuzzyContains(said, target){
   const T = toks(target), W = toks(said);
   if (!T.length || !W.length) return false;
