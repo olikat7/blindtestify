@@ -1652,8 +1652,10 @@ async function afterRound(e, why){
   if (goOn && current === e && !userPaused) {
     clearTimeout(autoNextTimer);
     // le micro reste fermé jusqu'au morceau suivant (il rouvre quand la musique démarre)
-    // télécommande : enchaînement rapide (l'app Spotify en pause en arrière-plan s'endort vite sur iPhone)
-    autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, player instanceof RemotePlayer ? 400 : 1500);
+    // iPhone en télécommande : pas d'annonce vocale → la réponse reste affichée 5 s (la musique continue,
+    // donc Spotify ne s'endort pas) ; autre télécommande : enchaînement rapide après l'annonce
+    const wait = player instanceof RemotePlayer ? (IOS ? 5000 : 400) : 1500;
+    autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
 }
 
