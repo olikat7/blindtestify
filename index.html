@@ -1472,7 +1472,7 @@ function say(parts){
       if (finished) return; finished = true; clearTimeout(guard);
       if (id !== ear.sayId) return resolve(); // une annonce plus récente a pris la main : elle gère le volume
       ear.speaking = false; ear.ducked = false; ear.deep = false;
-      if (ear.sayPaused) { ear.sayPaused = false; if (!userPaused && !voicePaused && !autoNextTimer) player?.resume(); }
+      if (ear.sayPaused) { ear.sayPaused = false; if (!userPaused && !voicePaused && !autoNextTimer && !ear.skipResume) player?.resume(); }
       player?.setVolume(settings.volume);
       if (ear.on) setTimeout(earResume, 250);
       resolve();
@@ -1549,11 +1549,17 @@ async function afterRound(e, why){
     : p > 0 && why === 'answer' ? missingWas(e.track, keysOf(e).filter(k => !e.points[k])) // on ne donne que ce qui manque
     : itWas(e.track, keysOf(e));
   if (ear.on) micBusy('annonce'); // micro fermé pendant l'annonce
+  // L'enchaînement est décidé AVANT l'annonce : en télécommande, Spotify est mis en pause pendant l'annonce,
+  // et son état « en lecture » revient avec retard ; vérifié après, la page croyait la musique en pause
+  // et ne passait pas au morceau suivant. Si on enchaîne, Spotify n'est pas relancé après l'annonce.
+  const goOn = settings.autoNext && !!pState && !isPaused();
+  ear.skipResume = goOn;
   await say([{ text: head, lang: 'fr-FR' }, ...recap]);
-  if (settings.autoNext && current === e && pState && !isPaused()) {
+  ear.skipResume = false;
+  if (goOn && current === e && !userPaused) {
     clearTimeout(autoNextTimer);
     // le micro reste fermé jusqu'au morceau suivant (il rouvre quand la musique démarre)
-    autoNextTimer = setTimeout(() => { if (current === e && !isPaused()) next(); }, 1500);
+    autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, 1500);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
 }
 
