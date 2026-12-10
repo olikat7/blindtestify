@@ -262,6 +262,8 @@
     .countdown{margin-top:10px}
     .answer{margin-top:12px;flex-direction:column;gap:8px;min-height:0;text-align:center}
     .heard{font-size:14px}
+    /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
+    .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
     .btns{gap:18px}
     footer{padding:10px 14px}
     .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
@@ -868,13 +870,14 @@ class RemotePlayer {
   constructor(){ this.dev = null; this.devName = ''; this.noVolume = false; this.want = null; this.sent = null; this.timer = null; }
   async cmd(path, opts){
     const sep = path.includes('?') ? '&' : '?';
+    if (path.startsWith('play')) remotePlayAt = Date.now(); else if (path.startsWith('pause')) remotePlayAt = 0;
     try { await api('/me/player/' + path + (this.dev ? sep + 'device_id=' + encodeURIComponent(this.dev) : ''), opts); }
     catch (e) {
       // 404 / 502 / 503 : l'appareil ne répond plus (l'app Spotify a été interrompue, ou s'est endormie)
       if (REMOTE_GONE(e)) {
         if (!path.startsWith('play')) return; // pause / position : rien ne joue, sans gravité
         // on relance la musique : plusieurs essais, en réveillant l'appareil
-        const again = () => api('/me/player/play' + (this.dev ? '?device_id=' + encodeURIComponent(this.dev) : ''), { method: 'PUT' });
+        const again = () => (remotePlayAt = Date.now(), api('/me/player/play' + (this.dev ? '?device_id=' + encodeURIComponent(this.dev) : ''), { method: 'PUT' }));
         if (!(await remoteRetry(again))) remoteAsleep(again);
       }
       // 403 : déjà en pause / déjà en lecture, ou commande refusée par l'appareil : sans gravité
@@ -906,6 +909,7 @@ class RemotePlayer {
     let j; try { j = await api('/me/player?market=from_token'); } catch { return; }
     if (player !== this) return;
     if (j?.device?.id && j.device.id !== this.dev && j.is_playing) this.use(j.device); // musique lancée sur un autre appareil : on le suit
+    if (j?.is_playing) remoteAwake();
     onPlayerState(j && j.item ? { paused: !j.is_playing, position: j.progress_ms || 0, duration: j.item.duration_ms || 0, loading: false } : (pState ? { ...pState, paused: true } : null));
   }
   use(d){
@@ -969,17 +973,12 @@ function remoteWakeUp(){
   return remoteRetry(req).then(ok => { if (ok) setTimeout(() => player.poll(), 500); else remoteAsleep(req, remoteWake.closed); return ok; });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteWake.req) remoteWakeUp(); });
-// Sur iPhone, Spotify peut ACCEPTER l'ordre de lecture sans rien jouer (l'app endormie en arrière-plan) :
-// la page restait muette, sans message. On vérifie 4 s après ; sinon on relance une fois, puis bouton « Ouvrir Spotify ».
-async function remoteCheckPlaying(entry, req){
-  const still = () => current === entry && !userPaused && !voicePaused && !ear.ptt && !ear.speaking && !ear.sayPaused
-    && player instanceof RemotePlayer && !remoteWake.req;
-  const playing = async () => { try { return !!(await api('/me/player'))?.is_playing; } catch { return false; } };
-  await sleep(4000); if (!still() || await playing()) return;
-  elog('Spotify a accepté la lecture mais ne joue pas : nouvel essai', 'err');
-  try { await req(); } catch {}
-  await sleep(3500); if (!still() || await playing()) return;
-  remoteAsleep(req);
+// toucher un message le ferme (sauf le bouton « Ouvrir Spotify »)
+$('#toast').addEventListener('click', e => { if (!e.target.closest('a')) { $('#toast').className = 'toast'; clearTimeout(toastTimer); } });
+// La musique joue (Spotify le confirme) : le message « Spotify endormi » n'a plus lieu d'être
+function remoteAwake(){
+  if (!remoteWake.req) return;
+  remoteWake.req = null; $('#toast').className = 'toast';
 }
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
@@ -1253,7 +1252,7 @@ async function playEntry(entry){
   if (PTT()) { if (ear.on) pttRelease(); } // iPhone : micro fermé pendant la musique
   else if (ear.on) earRelaunch(); // réécoute dans la langue du nouveau morceau
   else if (settings.handsFree && !ear.userOff) earStart(); // quelle que soit la façon dont le morceau a été lancé
-  const req = () => api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT', body: { uris: [entry.track.uri], position_ms: entry.pos } });
+  const req = () => { remotePlayAt = Date.now(); return api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT', body: { uris: [entry.track.uri], position_ms: entry.pos } }); };
   try { await req(); }
   catch (e) {
     if (REMOTE_GONE(e) && player instanceof RemotePlayer) { // l'app Spotify ne répond plus : plusieurs essais
@@ -1262,7 +1261,7 @@ async function playEntry(entry){
     else if (e.status === 404 || e.status === 502) { await sleep(1200); try { await req(); } catch (e2) { toast('Lecture impossible : ' + e2.message, true); } }
     else toast('Lecture impossible : ' + e.message, true);
   }
-  if (player instanceof RemotePlayer) { setTimeout(() => player.poll(), 600); remoteCheckPlaying(entry, req); }
+  if (player instanceof RemotePlayer) setTimeout(() => player.poll(), 600);
   if (!ear.speaking && !ear.ducked) player?.setVolume(settings.volume); // volume normal au début du morceau
   $('#nowCount').textContent = 'Morceau ' + (hIdx + 1) + ' / ' + roundsLabel();
   if (settings.repeat === 'one') applyRepeat(); // Spotify : répéter ce titre-ci
@@ -1605,7 +1604,11 @@ async function afterRound(e, why){
    Musique, compte à rebours, verdict en attente, annonce, enchaînement automatique, enregistrement. */
 let userPaused = false, voicePaused = false;
 // voicePaused : la musique est arrêtée parce que tu parles (ce n'est pas une « vraie » pause : l'écoute continue)
-const isPaused = () => userPaused || (!voicePaused && !!(pState && pState.paused && !pState.loading));
+// Télécommande : Spotify met 1 à 3 s à confirmer qu'il rejoue ; pendant ce délai après NOTRE ordre de lecture,
+// son ancien état « en pause » ne compte pas (sinon ta réponse, donnée juste après, était « ignorée (en pause) »)
+let remotePlayAt = 0;
+const isPaused = () => userPaused || (!voicePaused && !(player instanceof RemotePlayer && Date.now() - remotePlayAt < 6000)
+  && !!(pState && pState.paused && !pState.loading));
 // Tu parles : la musique s'arrête complètement, le temps de ta réponse
 function voiceStop(){
   if (voicePaused || userPaused || !player) return;
@@ -1895,7 +1898,7 @@ function vadSpeechEnd(audio){
   wh.seg = null;
   micBusy('analyse'); elog('fin de ta phrase : analyse… (micro fermé)');
   const sent = whSendAudio(audio, 'vad');
-  if (ear.ptt) pttRelease(); // iPhone : micro rendu tout de suite
+  if (ear.ptt) pttRelease(true); // iPhone : micro rendu tout de suite, Spotify relancé
   if (!sent) hybFallback();
 }
 
@@ -2065,7 +2068,7 @@ function whSendAudio(audio, kind){
   wh.worker.postMessage({ type: 'run', id: ++wh.id, audio, langs: ['fr', 'en'], prompt: whPrompt(current),
     maxTokens: MOBILE ? 48 : 0 }, [audio.buffer]); // téléphone : une réponse courte suffit (le petit modèle peut « boucler »)
   if (kind) (wh.probeIds = wh.probeIds || new Map()).set(wh.id, kind);
-  if (ear.ptt) pttRelease(); // iPhone : phrase enregistrée, le micro est rendu
+  if (ear.ptt) pttRelease(true); // iPhone : phrase enregistrée, le micro est rendu et Spotify relancé
   return true;
 }
 // Contexte donné à Whisper : SEULEMENT des noms d'artistes (les noms propres sont ce qu'il écrit mal),
@@ -2169,14 +2172,18 @@ function pttStart(){
   };
   ear.pttTimer = setTimeout(check, 8000);
 }
-// La musique reste coupée pendant l'analyse et l'annonce : après le verdict, c'est directement le morceau
-// suivant (pas de reprise du morceau déjà répondu). Elle ne reprend que si rien n'a été compris.
-function pttRelease(){ // le micro est rendu à l'iPhone ; l'analyse de la phrase continue
+// phrase : true = ta phrase est enregistrée → Spotify rejoue TOUT DE SUITE, pendant l'analyse.
+// Indispensable sur iPhone : coupé par le micro puis laissé en pause en arrière-plan, l'app Spotify est
+// endormie par iOS en quelques secondes et ne répond plus au morceau suivant (essayé sans : ça casse).
+function pttRelease(phrase){ // le micro est rendu à l'iPhone ; l'analyse de la phrase continue
   clearTimeout(ear.pttTimer); ear.ptt = false;
   if (!ear.on) return;
   ear.on = false; clearTimeout(ear.restartTimer);
   earKill(); whCaptureStop(); levelStop();
-  vadStop().then(() => { if (!ear.on) micRelease(); }); // le micro est vraiment rendu (iOS laisse Spotify rejouer)
+  vadStop().then(() => {
+    if (!ear.on) micRelease(); // le micro est vraiment rendu (iOS laisse Spotify rejouer)…
+    if (phrase) setTimeout(() => { if (voicePaused && !userPaused) { elog('micro rendu : Spotify relancé pendant l\'analyse (sinon iOS l\'endort)'); voiceResume(); } }, 150);
+  });
   renderAnswer();
 }
 function pttCancel(){ pttRelease(); setTimeout(voiceResume, 400); } // rien dit (ou annulé) : la musique reprend
