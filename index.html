@@ -564,6 +564,45 @@ if (!settings.revealV) { if (settings.revealSec === 20) settings.revealSec = 30;
 const saveSettings = () => LS.set('bt_settings', JSON.stringify(settings));
 // Téléphone ou tablette (iPad compris)
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// iPhone / iPad : tous les navigateurs y sont Safari « déguisé » (Chrome compris)
+const IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/* ---------- Micro sur téléphone ----------
+   Sur iPhone, ouvrir le micro une deuxième fois coupe la première ouverture : le détecteur de voix,
+   la jauge et Whisper partagent donc un seul accès au micro (chacun reçoit une copie). */
+let micMain = null;
+const micCopies = new Set();
+const MIC_OPTS = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+async function micGet(opts){
+  if (!MOBILE) return navigator.mediaDevices.getUserMedia({ audio: opts || MIC_OPTS });
+  let s = micMain && await micMain.catch(() => null);
+  if (!s || s.getAudioTracks().every(t => t.readyState === 'ended')) {
+    micMain = navigator.mediaDevices.getUserMedia({ audio: MIC_OPTS });
+    try { s = await micMain; } catch (e) { micMain = null; throw e; }
+  }
+  const c = s.clone();
+  c.getTracks().forEach(t => micCopies.add(t));
+  return c;
+}
+function micRelease(){ // micro coupé : on le rend vraiment (le voyant orange de l'iPhone s'éteint)
+  micCopies.forEach(t => t.stop()); micCopies.clear();
+  micMain?.then(s => s.getTracks().forEach(t => t.stop())).catch(() => {}); micMain = null;
+}
+// Micro refusé : dire où l'autoriser (sur iPhone, c'est dans les Réglages de l'iPhone)
+function micDenied(e){
+  if (!e || (e.name !== 'NotAllowedError' && e.name !== 'SecurityError')) return false;
+  const app = /CriOS/.test(navigator.userAgent) ? 'Chrome' : /FxiOS/.test(navigator.userAgent) ? 'Firefox' : /EdgiOS/.test(navigator.userAgent) ? 'Edge' : 'Safari';
+  toast(IOS ? `Micro refusé. Sur l'iPhone : Réglages → ${app} → active « Micro », puis recharge la page et accepte quand ${app} demande le micro.`
+            : `Micro refusé : autorise le micro pour ${location.host} (icône à gauche de l'adresse), puis recharge la page.`, true);
+  elog('micro refusé par le navigateur (' + e.name + ')', 'err');
+  if (typeof earStop === 'function' && ear.on) earStop();
+  return true;
+}
+// Les contextes audio démarrent « en veille » sur iPhone tant qu'on n'a pas touché l'écran : on les réveille au toucher
+const audioCtxs = new Set();
+function newCtx(){ const c = new (window.AudioContext || window.webkitAudioContext)(); audioCtxs.add(c); c.resume?.().catch(() => {}); return c; }
+function ctxWake(){ for (const c of audioCtxs) { if (c.state === 'closed') audioCtxs.delete(c); else if (c.state !== 'running') c.resume().catch(() => {}); } }
+for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, ctxWake, true);
 // Où sort la musique : dans la page (lecteur Spotify intégré, ordinateur) ou dans l'app Spotify
 // (la page sert alors de télécommande : obligatoire sur téléphone, Spotify n'y joue pas dans une page)
 const REMOTE = () => settings.output === 'remote' || (settings.output !== 'page' && MOBILE);
@@ -1193,7 +1232,9 @@ function revealAll(){
 }
 
 /* ===================== Réponse au micro ===================== */
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+// Sur iPhone, la reconnaissance du navigateur (celle de Siri) se dispute le micro avec la page et coupe
+// l'écoute : on ne s'en sert pas, Whisper fait tout (repérage des commandes compris)
+const SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
 let rec = null, listening = false, heardAlts = null;
 
 function renderAnswer(){
@@ -1214,7 +1255,7 @@ function renderAnswer(){
       : 'Micro à l\'écoute' + mode + ' : cliquer pour le couper';
     mic.setAttribute('aria-label', mic.title);
     $('#micLabel').textContent = !ear.on ? 'Micro coupé'
-      : useWhisper() ? 'À l\'écoute (Whisper)' : useHybrid() ? 'À l\'écoute (hybride)' : settings.engine !== 'chrome' && wh.loading ? 'À l\'écoute (Chrome, Whisper charge…)' : 'À l\'écoute';
+      : useWhisper() ? 'À l\'écoute (Whisper)' : useHybrid() ? 'À l\'écoute (hybride)' : settings.engine !== 'chrome' && wh.loading ? (SR ? 'À l\'écoute (Chrome, Whisper charge…)' : 'Whisper charge…') : 'À l\'écoute';
     if (e.answered && e.heard) showHeard(e.heard, false);
     else if (!e.answered && !ear.ducked) $('#heard').textContent = '';
   } else {
@@ -1235,7 +1276,7 @@ function renderAnswer(){
 
 function startListening(){
   if (!current || current.answered || allRevealed() || listening) return;
-  if (!SR) { toast('La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true); return; }
+  if (!SR) { toast(IOS ? 'Sur iPhone, active le mode mains libres (Réglages) : la réponse au micro passe par Whisper.' : 'La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true); return; }
   heardAlts = null;
   rec = new SR();
   rec.lang = speechLangFor(current.track); rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = true;
@@ -1254,7 +1295,7 @@ function startListening(){
     heardAlts = { text: text.trim(), parts: all };
   };
   rec.onerror = ev => {
-    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Accès au micro refusé : autorise le micro pour 127.0.0.1 dans le navigateur.', true);
+    if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Accès au micro refusé : autorise le micro pour ' + location.host + ' dans le navigateur.', true);
     else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('Micro : ' + ev.error, true);
   };
   rec.onend = () => finishListening();
@@ -1587,10 +1628,11 @@ self.onmessage = async ({ data: m }) => {
 
 const wh = { worker: null, ready: false, loading: false, failed: false, device: '', files: {}, lastPct: -1,
              stream: null, ctx: null, proc: null, rate: 48000, pre: [], seg: null, base: 0, over: 0, id: 0, pending: 0 };
-const useWhisper = () => settings.engine === 'whisper' && wh.ready;
+// sans reconnaissance du navigateur (iPhone), le mode hybride devient « Whisper seul »
+const useWhisper = () => wh.ready && (settings.engine === 'whisper' || (settings.engine === 'hybrid' && !SR));
 // Mode hybride : Chrome repère que tu parles (il ignore bien les chansons), la musique descend presque à zéro,
 // et Whisper transcrit seulement ta phrase, en français et en anglais
-const useHybrid = () => settings.engine === 'hybrid' && wh.ready;
+const useHybrid = () => settings.engine === 'hybrid' && wh.ready && !!SR;
 
 // Téléphones et tablettes : le modèle « base » (200 Mo) faisait planter la page pendant la préparation
 // (iPhone) → modèle « tiny » (environ 40 Mo), sur le processeur. Et si Whisper a fait planter la page
@@ -1628,7 +1670,8 @@ function whFail(msg){
   wh.worker = null;
   whCaptureStop();
   elog('Whisper indisponible : ' + msg, 'err');
-  toast('Whisper n\'a pas pu démarrer : la reconnaissance de Chrome prend le relais.', true);
+  toast(SR ? 'Whisper n\'a pas pu démarrer : la reconnaissance de Chrome prend le relais.'
+           : 'La reconnaissance vocale (Whisper) n\'a pas pu démarrer sur cet appareil : le micro ne peut pas comprendre tes réponses.', true);
   if (ear.on) earSpawn();
 }
 function whProgress(p){
@@ -1692,7 +1735,8 @@ async function vadStart(){
       redemptionMs: 2000,  // 2 s de silence = fin de ta réponse
       preSpeechPadMs: 400, // on garde le tout début de ta phrase
       minSpeechMs: 250,    // assez court pour « passe »
-      getStream: () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
+      getStream: () => micGet(), resumeStream: () => micGet(), // un seul accès au micro sur téléphone
+      audioContext: newCtx(), // réveillé au premier toucher (iPhone)
       onSpeechStart: vadSpeechStart, onSpeechEnd: vadSpeechEnd, onVADMisfire: vadMisfire,
     });
     vadS.mic = mic; vadS.loading = false;
@@ -1700,7 +1744,9 @@ async function vadStart(){
     elog('détecteur de voix prêt', 'act');
     if (ear.on) { vadS.listening = true; await mic.start(); }
   } catch (e) {
-    vadS.loading = false; vadS.failed = true; vadS.mic = null;
+    vadS.loading = false; vadS.mic = null;
+    if (micDenied(e)) return; // micro refusé : pas la faute du détecteur
+    vadS.failed = true;
     elog('détecteur de voix indisponible (' + (e.message || e) + ') : ancienne détection', 'err');
     if (ear.on) earSpawn();
   }
@@ -1741,11 +1787,10 @@ function vadSpeechEnd(audio){
 async function whCaptureStart(){
   if (wh.stream || useVad() || !(useWhisper() || useHybrid())) return;
   try {
-    wh.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-  } catch (e) { elog('micro inaccessible : ' + e.message, 'err'); return; }
+    wh.stream = await micGet();
+  } catch (e) { if (!micDenied(e)) elog('micro inaccessible : ' + e.message, 'err'); return; }
   if (!ear.on || !(useWhisper() || useHybrid())) { whCaptureStop(); return; }
-  wh.ctx = new AudioContext();
-  wh.ctx.resume?.();
+  wh.ctx = newCtx();
   wh.rate = wh.ctx.sampleRate;
   const src = wh.ctx.createMediaStreamSource(wh.stream);
   wh.proc = wh.ctx.createScriptProcessor(2048, 1, 1);
@@ -1926,7 +1971,8 @@ function whText(m){
   if (m.error) elog('Whisper : ' + m.error, 'err');
   // version française d'abord (affichée), version anglaise en alternative pour la comparaison
   const texts = (m.texts || []).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t && !WH_JUNK.test(t));
-  if (settings.engine === 'hybrid') {
+  // phrases du détecteur de voix (ou du mode hybride) : même traitement, avec ou sans la reconnaissance de Chrome
+  if (settings.engine === 'hybrid' || wh.probeIds?.has(m.id)) {
     wh.doneAt = Date.now();
     const kind = wh.probeIds?.get(m.id) || ''; wh.probeIds?.delete(m.id);
     const probe = !!kind;
@@ -1972,16 +2018,22 @@ function elog(msg, cls){
 }
 
 function earStart(){
-  if (!SR) { toast('La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true); return; }
+  if (!SR && (settings.engine === 'chrome' || wh.failed)) {
+    toast(IOS ? (wh.failed ? 'La reconnaissance vocale (Whisper) n\'a pas pu démarrer sur ce téléphone : Réglages → modèle pour réessayer.'
+                           : 'Sur iPhone, choisis le moteur « Hybride » ou « Whisper » dans les Réglages.')
+              : 'La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true);
+    return;
+  }
   if (ear.on) return;
   ear.on = true; ear.paused = false; ear.userOff = false; ear.pauseOff = false; ear.busy = null; clearTimeout(ear.busyTimer);
   elog('micro activé', 'act');
+  if (!SR && !wh.ready) { whLoad(); elog('Whisper se charge encore : tes réponses seront comprises dès qu\'il est prêt'); }
   earSpawn(); levelStart(); vadStart(); renderAnswer();
 }
 function earStop(){
   ear.on = false; clearTimeout(ear.restartTimer); clearTimeout(ear.bufTimer); ear.buf = [];
   ear.busy = null; clearTimeout(ear.busyTimer);
-  earKill(); whCaptureStop(); vadStop(); unduck(); levelStop(); renderAnswer();
+  earKill(); whCaptureStop(); vadStop().then(() => { if (!ear.on) micRelease(); }); unduck(); levelStop(); renderAnswer();
 }
 function earKill(){
   clearTimeout(ear.interimTimer); ear.interim = '';
@@ -1992,6 +2044,7 @@ function earSpawn(){
   if (!ear.on) return;
   if (useWhisper()) { whCaptureStart(); return; } // Whisper écoute en continu, sans relance
   if (useHybrid()) whCaptureStart();               // hybride : le micro enregistre, Chrome repère la voix
+  if (!SR) return;                                 // iPhone : rien d'autre (Whisper pas encore prêt)
   if (ear.paused || ear.speaking || ear.rec || ear.busy) return;
   const r = new SR();
   r.lang = current ? speechLangFor(current.track) : 'fr-FR';
@@ -2015,7 +2068,7 @@ function earSpawn(){
                   'language-not-supported': 'langue non prise en charge' }[ev.error];
     if (ev.error !== 'no-speech' && ev.error !== 'aborted') elog('erreur micro : ' + ev.error + (why ? ' (' + why + ')' : ''), 'err');
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
-      toast('Accès au micro refusé : autorise le micro pour 127.0.0.1 dans le navigateur.', true); earStop();
+      toast('Accès au micro refusé : autorise le micro pour ' + location.host + ' dans le navigateur.', true); earStop();
     }
   };
   r.onend = () => {
@@ -2343,10 +2396,10 @@ const lvl = { stream: null, ctx: null, timer: null, hist: [], warnedAt: 0, warn:
 function voiceLoud(ms){ return !lvl.stream || Date.now() - (lvl.loudAt || 0) < ms; }
 async function levelStart(){
   if (lvl.stream || !navigator.mediaDevices?.getUserMedia) return;
-  try { lvl.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch { return; }
+  try { lvl.stream = await micGet({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }); }
+  catch (e) { micDenied(e); return; }
   if (!ear.on) { levelStop(); return; }
-  lvl.ctx = new AudioContext();
+  lvl.ctx = newCtx();
   const an = lvl.ctx.createAnalyser(); an.fftSize = 1024;
   lvl.ctx.createMediaStreamSource(lvl.stream).connect(an);
   const buf = new Float32Array(an.fftSize);
