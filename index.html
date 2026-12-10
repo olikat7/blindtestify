@@ -1415,8 +1415,11 @@ const useWhisper = () => settings.engine === 'whisper' && wh.ready;
 // et Whisper transcrit seulement ta phrase, en français et en anglais
 const useHybrid = () => settings.engine === 'hybrid' && wh.ready;
 
+// Téléphones et tablettes : pas assez de mémoire pour Whisper (la page plante pendant la préparation,
+// surtout sur iPhone). On garde la reconnaissance vocale intégrée au navigateur.
+const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function whLoad(){
-  if (settings.engine === 'chrome' || wh.worker || wh.failed) return;
+  if (MOBILE || settings.engine === 'chrome' || wh.worker || wh.failed) return;
   wh.loading = true;
   try {
     wh.worker = new Worker(URL.createObjectURL(new Blob([WORKER_SRC], { type: 'text/javascript' })), { type: 'module' });
