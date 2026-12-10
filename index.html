@@ -969,6 +969,18 @@ function remoteWakeUp(){
   return remoteRetry(req).then(ok => { if (ok) setTimeout(() => player.poll(), 500); else remoteAsleep(req, remoteWake.closed); return ok; });
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && remoteWake.req) remoteWakeUp(); });
+// Sur iPhone, Spotify peut ACCEPTER l'ordre de lecture sans rien jouer (l'app endormie en arrière-plan) :
+// la page restait muette, sans message. On vérifie 4 s après ; sinon on relance une fois, puis bouton « Ouvrir Spotify ».
+async function remoteCheckPlaying(entry, req){
+  const still = () => current === entry && !userPaused && !voicePaused && !ear.ptt && !ear.speaking && !ear.sayPaused
+    && player instanceof RemotePlayer && !remoteWake.req;
+  const playing = async () => { try { return !!(await api('/me/player'))?.is_playing; } catch { return false; } };
+  await sleep(4000); if (!still() || await playing()) return;
+  elog('Spotify a accepté la lecture mais ne joue pas : nouvel essai', 'err');
+  try { await req(); } catch {}
+  await sleep(3500); if (!still() || await playing()) return;
+  remoteAsleep(req);
+}
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
 //   et il se referme dès la fin de la phrase pour que Spotify puisse rejouer.
@@ -1250,7 +1262,7 @@ async function playEntry(entry){
     else if (e.status === 404 || e.status === 502) { await sleep(1200); try { await req(); } catch (e2) { toast('Lecture impossible : ' + e2.message, true); } }
     else toast('Lecture impossible : ' + e.message, true);
   }
-  if (player instanceof RemotePlayer) setTimeout(() => player.poll(), 600);
+  if (player instanceof RemotePlayer) { setTimeout(() => player.poll(), 600); remoteCheckPlaying(entry, req); }
   if (!ear.speaking && !ear.ducked) player?.setVolume(settings.volume); // volume normal au début du morceau
   $('#nowCount').textContent = 'Morceau ' + (hIdx + 1) + ' / ' + roundsLabel();
   if (settings.repeat === 'one') applyRepeat(); // Spotify : répéter ce titre-ci
