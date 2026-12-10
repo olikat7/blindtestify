@@ -1369,7 +1369,7 @@ function renderAnswer(){
     mic.disabled = !ear.on && (closed || ear.busy === 'analyse');
     mic.title = ear.on ? 'Appuie pour annuler' : 'Appuie, puis dis ta réponse';
     mic.setAttribute('aria-label', mic.title);
-    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
+    const tip = ear.on ? (vadS.listening || vadS.failed ? 'Je t\'écoute… parle' : 'Micro en préparation… attends une seconde') : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
       : !closed && ear.pttMsg ? ear.pttMsg : '';
     if (e.answered && e.heard) showHeard(e.heard, false);
     else if (tip || !e.heard) $('#heard').textContent = tip;
@@ -1525,6 +1525,9 @@ if ('speechSynthesis' in window) speechSynthesis.getVoices(); // précharge la l
 function say(parts){
   return new Promise(resolve => {
     if (!settings.voice || !('speechSynthesis' in window) || !parts.length) return resolve();
+    // iPhone qui joue la musique dans l'app Spotify : PAS d'annonce vocale. Sur iPhone, la voix de la page coupe
+    // l'app Spotify, qui s'endort ensuite en arrière-plan et ne joue plus le morceau suivant. Verdict à l'écran.
+    if (IOS && REMOTE()) return resolve();
     speechSynthesis.cancel();
     ear.speaking = true; // l'écoute continue : « tais-toi », « stop », « next » coupent l'annonce
     // télécommande : Spotify est mis en pause pendant l'annonce (le téléphone ne mélange pas bien les deux sons)
@@ -1874,7 +1877,7 @@ function vadPreload(){
 }
 async function vadStart(){
   if (settings.engine === 'chrome' || vadS.failed || !ear.on) return;
-  if (vadS.mic) { if (!vadS.listening) { vadS.listening = true; try { await vadS.mic.start(); } catch {} } return; }
+  if (vadS.mic) { if (!vadS.listening) { try { await vadS.mic.start(); } catch {} vadS.listening = ear.on; renderAnswer(); } return; }
   if (vadS.loading) return;
   vadS.loading = true;
   try {
@@ -1892,7 +1895,7 @@ async function vadStart(){
     vadS.mic = mic; vadS.loading = false;
     whCaptureStop(); wh.seg = null; // l'ancienne détection au volume n'est plus utilisée
     elog('détecteur de voix prêt', 'act');
-    if (ear.on) { vadS.listening = true; await mic.start(); }
+    if (ear.on) { await mic.start(); vadS.listening = ear.on; renderAnswer(); }
   } catch (e) {
     vadS.loading = false; vadS.mic = null;
     if (micDenied(e)) return; // micro refusé : pas la faute du détecteur
@@ -1934,7 +1937,7 @@ function vadSpeechEnd(audio){
   if (ear.ptt) {
     let peak = 0, sum = 0; for (let i = 0; i < audio.length; i++) { const v = Math.abs(audio[i]); if (v > peak) peak = v; sum += v * v; }
     const rms = Math.sqrt(sum / Math.max(1, audio.length));
-    if (peak < 0.03 || rms < 0.004) {
+    if (peak < 0.006 && rms < 0.0012) { // seulement un vrai silence (un micro d'iPhone peut enregistrer bas)
       elog('phrase muette (niveau ' + peak.toFixed(3) + ' / ' + rms.toFixed(4) + ') : le micro n\'a pas capté ta voix', 'err');
       pttRelease(true); probeMiss(); ear.pttMsg = 'Je n\'ai pas entendu ta voix : parle plus près du micro, puis réappuie'; renderAnswer();
       return;
@@ -2211,11 +2214,13 @@ function pttStart(){
   // tu appuies pour parler : une annonce en cours (ou restée « bloquée » par iOS) ne doit pas fermer l'écoute
   if (ear.speaking) { try { speechSynthesis.cancel(); } catch {} ear.sayId = (ear.sayId || 0) + 1; ear.speaking = false; ear.sayPaused = false; }
   voiceStop(); // iOS couperait Spotify de toute façon en ouvrant le micro
-  ttsUnlock(); ctxWake(); // geste de l'utilisateur : la voix et le son de la page peuvent démarrer
+  ctxWake(); // geste de l'utilisateur : le son de la page (détecteur de voix) peut démarrer
   earStart();
   clearTimeout(ear.pttTimer);
   const t0 = Date.now(), check = () => { // rien dit en 8 s (ou micro ouvert plus de 20 s) : on referme
     if (!ear.ptt) return;
+    // détecteur de voix encore en préparation (1er appui : il se charge) : on attend qu'il écoute vraiment
+    if ((vadS.loading || !vadS.listening) && !vadS.failed && Date.now() - t0 < 20000) { ear.pttTimer = setTimeout(check, 1000); return; }
     if ((!vadS.accepted && !wh.seg) || Date.now() - t0 > 20000) {
       const why = !vadS.mic ? (vadS.failed ? 'détecteur de voix indisponible' : 'détecteur de voix pas encore prêt')
         : !vadS.listening ? 'détecteur à l\'arrêt' : !vadOpen() ? 'écoute fermée (' + (ear.busy || (ear.speaking ? 'annonce' : 'état')) + ')' : 'aucune voix détectée';
