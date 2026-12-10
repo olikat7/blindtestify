@@ -18,7 +18,8 @@
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
   body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
-       display:grid;grid-template-rows:60px 1fr auto;overflow:hidden}
+       display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
+  /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
   input{font:inherit}
   a{color:var(--accent2)}
@@ -241,6 +242,22 @@
     .now,.vol{display:none}
     .val.title{font-size:28px} .val.title.long{font-size:23px}
     .stage{gap:24px;padding:20px}
+    header{padding:0 12px;gap:8px}
+    .brand{font-size:22px;gap:8px;flex:none}
+    .brand svg{width:30px;height:30px}
+    .chip{min-width:0;padding:6px 10px;flex:0 1 auto}
+    .score{gap:10px;font-size:13px;flex:none;white-space:nowrap}
+    .meta{min-width:0;flex:1 1 100%}
+    .btns{gap:18px}
+    footer{padding:10px 14px}
+    .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
+    .picker{padding:20px 16px 32px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+  }
+  /* téléphone étroit : en partie, le logo seul (sans le nom) pour laisser la place à la playlist et au score */
+  @media (max-width:520px){
+    body[data-view="game"] .brand span, body[data-view="picker"] .brand span{display:none}
+    .score span:first-child{font-size:0} .score span:first-child b{font-size:13px} /* « 3/20 » sans le mot « Morceau » */
   }
 </style>
 </head>
@@ -256,7 +273,7 @@
       <path fill="#191414" d="M38.55 26.91L38.86 26.05L39.09 25.00L39.15 23.93L39.06 22.86L38.81 21.82L38.40 20.83L37.86 19.92L37.18 19.10L36.40 18.39L35.51 17.81L34.55 17.37L33.54 17.07L32.50 16.93L31.45 16.95L30.42 17.13L29.43 17.45L28.50 17.92L27.65 18.53L26.90 19.25L26.27 20.07L25.78 20.98L25.42 21.94L25.21 22.95L25.16 24.02L25.34 25.20L25.84 26.30L26.50 27.16L27.16 27.81L27.77 28.33L28.30 28.78L28.72 29.17L28.97 29.48L29.08 29.70L29.10 29.94L29.06 30.23L28.95 30.46L28.76 30.66L28.47 30.83L28.07 30.95L27.47 31.01A1.60 1.60 0 0 0 27.73 34.19L28.63 34.13L29.67 33.86L30.70 33.32L31.58 32.48L32.20 31.41L32.47 30.23L32.42 28.98L31.98 27.81L31.35 26.91L30.71 26.24L30.11 25.69L29.60 25.22L29.21 24.81L28.96 24.47L28.85 24.20L28.84 23.90L28.89 23.48L29.00 23.02L29.18 22.59L29.43 22.19L29.73 21.84L30.07 21.53L30.46 21.28L30.88 21.10L31.31 20.98L31.76 20.92L32.21 20.93L32.65 21.01L33.08 21.16L33.47 21.36L33.83 21.62L34.14 21.93L34.40 22.28L34.60 22.67L34.75 23.07L34.83 23.50L34.84 23.92L34.80 24.35L34.69 24.76L34.45 25.29A2.20 2.20 0 0 0 38.55 26.91Z"/>
       <circle cx="32.3" cy="50.8" r="4.1" fill="#191414"/>
     </svg>
-    Blindtestify
+    <span>Blindtestify</span>
   </div>
   <div class="spacer"></div>
   <button class="chip" id="plChip" title="Changer de playlist" hidden>
