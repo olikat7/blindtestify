@@ -100,9 +100,12 @@
   .val.artist{font-size:24px;font-weight:600}
   .val.album{font-size:19px;color:#d6d6e0}
   .val.year{font-size:19px;color:#d6d6e0}
-  .vrow{display:flex;align-items:center;gap:14px}
-  .vrow .val{width:auto;flex:0 1 auto;min-width:0}
-  .mark{flex:none;width:28px;height:28px;border-radius:50%;border:none;display:grid;place-items:center;font-size:16px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+  .vrow{padding:2px 0}
+  .vrow .val{display:inline;width:auto;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+  .vrow.title{line-height:1.15}
+  .val.title.long{font-size:30px} /* titre très long : un peu plus petit */
+  .mark{display:inline-grid;vertical-align:middle;margin:-4px 0 0 12px;width:28px;height:28px;border-radius:50%;border:none;place-items:center;font-size:16px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+  .mark[hidden]{display:none}
   .mark.ok{background:var(--accent);color:#000}
   .mark.ko{background:#3a2626;color:#f15e6c}
   .mark.ok::before{content:'✓'} .mark.ko::before{content:'✗'}
@@ -185,7 +188,10 @@
 
   /* ---------- player bar ---------- */
   footer{background:#000;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr minmax(300px,2fr) 1fr;align-items:center;padding:12px 20px;gap:16px}
-  .now{display:flex;flex-direction:column;min-width:0}
+  .now{display:flex;align-items:center;gap:12px;min-width:0}
+  .now .txt{display:flex;flex-direction:column;min-width:0}
+  .now .plimg{flex:none;width:52px;height:52px;border-radius:4px;background:#282828 center/cover no-repeat}
+  .now .plimg[hidden]{display:none}
   .now b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .now small{color:var(--muted)}
   .controls{display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -230,7 +236,7 @@
   @media (max-width:760px){
     footer{grid-template-columns:1fr;}
     .now,.vol{display:none}
-    .val.title{font-size:28px}
+    .val.title{font-size:28px} .val.title.long{font-size:23px}
     .stage{gap:24px;padding:20px}
   }
 </style>
@@ -324,13 +330,14 @@
       <div class="meta" id="meta" hidden>
         <!-- ✓ / ✗ à droite de chaque champ à deviner, une fois la réponse jugée (clic = corriger) -->
         <div class="label">Titre</div>
-        <div class="vrow"><button class="val title masked" id="fTitle"></button><button class="mark" id="mk-title" hidden></button></div>
+        <!-- texte « en ligne » (span) : le ✓ / ✗ suit le dernier mot, même quand le titre passe sur 2 lignes -->
+        <div class="vrow title"><span class="val title masked" id="fTitle" role="button" tabindex="0"></span><button class="mark" id="mk-title" hidden></button></div>
         <div class="label">Artiste</div>
-        <div class="vrow"><button class="val artist masked" id="fArtist"></button><button class="mark" id="mk-artist" hidden></button></div>
+        <div class="vrow"><span class="val artist masked" id="fArtist" role="button" tabindex="0"></span><button class="mark" id="mk-artist" hidden></button></div>
         <div class="label">Album</div>
-        <div class="vrow"><button class="val album masked" id="fAlbum"></button><button class="mark" id="mk-album" hidden></button></div>
+        <div class="vrow"><span class="val album masked" id="fAlbum" role="button" tabindex="0"></span><button class="mark" id="mk-album" hidden></button></div>
         <div class="label" id="lYear">Année</div>
-        <div class="vrow" id="rYear"><button class="val year masked" id="fYear"></button><button class="mark" id="mk-year" hidden></button></div>
+        <div class="vrow" id="rYear"><span class="val year masked" id="fYear" role="button" tabindex="0"></span><button class="mark" id="mk-year" hidden></button></div>
 
         <div class="countdown" id="countdown">
           <div class="cdbar"><i id="cdBar"></i></div>
@@ -364,8 +371,11 @@
 <!-- Barre de lecture -->
 <footer>
   <div class="now">
-    <b id="nowPl">—</b>
-    <small id="nowCount"></small>
+    <div class="plimg" id="nowImg" hidden></div><!-- image de la playlist, comme dans Spotify -->
+    <div class="txt">
+      <b id="nowPl">—</b>
+      <small id="nowCount"></small>
+    </div>
   </div>
   <div class="controls">
     <div class="btns">
@@ -670,6 +680,8 @@ async function choosePlaylist(p){
   resetGame();
   $('#plChip').hidden = false; $('#plChipName').textContent = p.name;
   $('#nowPl').textContent = p.name;
+  const plImg = p.images?.[0]?.url;
+  $('#nowImg').hidden = !plImg; $('#nowImg').style.backgroundImage = plImg ? `url("${plImg}")` : '';
   $('#welcomeTitle').textContent = p.name;
   $('#welcomeSub').textContent = list.length + ' morceaux jouables. Prêt ?';
   setView('game');
@@ -957,6 +969,7 @@ function renderTrack(){
   const img = $('#coverImg');
   img.src = e.track.image || ''; img.style.visibility = e.track.image ? 'visible' : 'hidden';
   $('#fTitle').textContent = e.track.name;
+  $('#fTitle').classList.toggle('long', e.track.name.length > 26); // titre très long : police un peu plus petite
   $('#fArtist').textContent = e.track.artist;
   $('#fAlbum').textContent = e.track.album;
   $('#fYear').textContent = e.track.year || ''; $('#rYear').hidden = $('#lYear').hidden = !e.track.year;
