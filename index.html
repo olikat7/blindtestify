@@ -1265,7 +1265,7 @@ async function playEntry(entry){
   ear.sayId = (ear.sayId || 0) + 1; // l'annonce coupée ne touchera plus au volume
   ear.speaking = false; ear.deep = false; ear.ducked = false; ear.levelDuckAt = 0; ear.noDuckUntil = 0;
   clearTimeout(ear.duckTimer); wh.seg = null; wh.chromeAlts = []; if (wh.pending) wh.skip = wh.pending;
-  current = entry; userPaused = false; voicePaused = false;
+  current = entry; userPaused = false; voicePaused = false; ear.pttMsg = '';
   ear.busy = null; ear.paused = false; clearTimeout(ear.busyTimer); // nouvelle musique : le micro rouvre
   remaining = entry.remaining;
   renderTrack();
@@ -1369,7 +1369,8 @@ function renderAnswer(){
     mic.disabled = !ear.on && (closed || ear.busy === 'analyse');
     mic.title = ear.on ? 'Appuie pour annuler' : 'Appuie, puis dis ta réponse';
     mic.setAttribute('aria-label', mic.title);
-    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…' : '';
+    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
+      : !closed && ear.pttMsg ? ear.pttMsg : '';
     if (e.answered && e.heard) showHeard(e.heard, false);
     else if (tip || !e.heard) $('#heard').textContent = tip;
   } else if (hf) {
@@ -1929,6 +1930,16 @@ function vadSpeechEnd(audio){
   if (!useHybrid() && !useWhisper()) return; // Whisper pas encore prêt : ce que Chrome a compris fait la réponse
   const seg = wh.seg; if (!seg || !seg.vad) return; // une commande (« stop », « next »…) a déjà été traitée
   wh.seg = null;
+  // iPhone : enregistrement sans voix (micro qui capte mal) → pas envoyé à Whisper, qui inventerait une phrase
+  if (ear.ptt) {
+    let peak = 0, sum = 0; for (let i = 0; i < audio.length; i++) { const v = Math.abs(audio[i]); if (v > peak) peak = v; sum += v * v; }
+    const rms = Math.sqrt(sum / Math.max(1, audio.length));
+    if (peak < 0.03 || rms < 0.004) {
+      elog('phrase muette (niveau ' + peak.toFixed(3) + ' / ' + rms.toFixed(4) + ') : le micro n\'a pas capté ta voix', 'err');
+      pttRelease(true); probeMiss(); ear.pttMsg = 'Je n\'ai pas entendu ta voix : parle plus près du micro, puis réappuie'; renderAnswer();
+      return;
+    }
+  }
   micBusy('analyse'); elog('fin de ta phrase : analyse… (micro fermé)');
   const sent = whSendAudio(audio, 'vad');
   if (ear.ptt) pttRelease(true); // iPhone : micro rendu tout de suite, Spotify relancé
@@ -2064,6 +2075,8 @@ function hybEnd(){
 // Fausse alerte (bruit, toux, musique) : pas de verdict, la musique reprend et le micro rouvre
 function probeMiss(heard){
   if (heard) elog('ignoré (pas une réponse) : « ' + heard + ' »');
+  // iPhone (appuyer pour répondre) : on dit à l'écran qu'on n'a rien compris, au lieu de ne rien afficher
+  if (PTT()) { ear.pttMsg = heard ? 'Pas compris (« ' + heard + ' ») : réappuie et redis-le' : 'Je n\'ai rien compris : réappuie et redis-le'; renderAnswer(); }
   ear.deep = false; unduck(); ear.noDuckUntil = Date.now() + 3000; wh.chromeAlts = [];
   if (ear.busy === 'analyse') micBusy(null); else voiceResume();
 }
@@ -2194,7 +2207,7 @@ function earStop(){
 function pttStart(){
   if (ear.on || ear.busy || !current || current.answered || allRevealed() || !$('#endBox').hidden) return;
   if (!wh.ready) { toast(wh.failed ? 'La reconnaissance vocale n\'a pas pu démarrer sur ce téléphone.' : 'La reconnaissance vocale se charge encore, réessaie dans un instant.', true); return; }
-  ear.ptt = true;
+  ear.ptt = true; ear.pttMsg = '';
   // tu appuies pour parler : une annonce en cours (ou restée « bloquée » par iOS) ne doit pas fermer l'écoute
   if (ear.speaking) { try { speechSynthesis.cancel(); } catch {} ear.sayId = (ear.sayId || 0) + 1; ear.speaking = false; ear.sayPaused = false; }
   voiceStop(); // iOS couperait Spotify de toute façon en ouvrant le micro
@@ -2688,6 +2701,14 @@ function artistVariants(a){
   const words = norm(a).split(' ').filter(w => !STOP.has(w));
   const last = words[words.length - 1];
   if (words.length >= 2 && words.length <= 3 && last && last.length >= 6) out.push(last);
+  // sigle (AC/DC, KISS, U2…) : épelé lettre par lettre, à la française ou à l'anglaise
+  const letters = a.replace(/[\/\.\-& ]/g, '');
+  if (/^[A-Z0-9]{2,5}$/.test(letters) && /[\/\.]|^[A-Z]{2,3}\d?$/.test(a.trim())) {
+    const FR = { A: 'a', B: 'bé', C: 'cé', D: 'dé', E: 'eu', F: 'èf', G: 'jé', H: 'ache', I: 'i', J: 'ji', K: 'ka', L: 'èl', M: 'èm', N: 'èn', O: 'o', P: 'pé', Q: 'ku', R: 'èr', S: 'èsse', T: 'té', U: 'u', V: 'vé', W: 'double vé', X: 'ix', Y: 'i grec', Z: 'zèd' };
+    const EN = { A: 'ey', B: 'bee', C: 'see', D: 'dee', E: 'ee', F: 'ef', G: 'gee', H: 'aitch', I: 'eye', J: 'jay', K: 'kay', L: 'el', M: 'em', N: 'en', O: 'oh', P: 'pee', Q: 'cue', R: 'ar', S: 'ess', T: 'tee', U: 'you', V: 'vee', W: 'double you', X: 'ex', Y: 'why', Z: 'zed' };
+    const spell = m => [...letters].map(c => m[c] || c).join(' ');
+    out.push(spell(FR), spell(EN));
+  }
   return out;
 }
 function lev(a, b){
@@ -2752,8 +2773,99 @@ function soundMatch(said, target){
     }
   return false;
 }
-// trouvé à l'orthographe près, ou au son
-const nameMatch = (said, target) => fuzzyContains(said, target) || soundMatch(said, target);
+/* ---------- comparaison « à l'accent » ----------
+   Tu dis un nom anglais, Whisper l'écrit comme un mot français qui sonne pareil (« Aïouè tou hèle »).
+   Le nom attendu est lu avec la prononciation ANGLAISE, ce qui a été écrit avec la prononciation FRANÇAISE,
+   et on compare les deux sons. Les voyelles comptent peu (chacun les prononce un peu à sa façon),
+   les consonnes beaucoup. Même garde-fou : aucun autre nom de la playlist ne doit sonner autant pareil. */
+const CONS = 'bcdfgjklmnprstvwyzC';
+function wordsOf(s){ return s.toLowerCase().replace(/['’`]/g, ' ').replace(/[^a-zà-ÿ0-9]+/g, ' ').trim().split(' ').filter(Boolean); }
+const STOP_ACC = new Set([...STOP, 'ze', 'zi', 'zeu', 'de', 'des', 'du', 'of', 'o']);
+function enKey(w){ // orthographe anglaise → son
+  w = w.normalize('NFD').replace(/[̀-ͯ]/g, '');
+  w = w.replace(/^kn/, 'n').replace(/^wr/, 'r').replace(/mb$/, 'm').replace(/ai|ay/g, 'ei').replace(/igh/g, 'ai').replace(/gh/g, '')
+    .replace(/a([bcdfgklmnprstvz])e(s?)$/, 'ei$1$2').replace(/i([bcdfgklmnprstvz])e(s?)$/, 'ai$1$2')
+    .replace(/o([bcdfgklmnprstvz])e(s?)$/, 'o$1$2').replace(/u([bcdfgklmnprstvz])e(s?)$/, 'iu$1$2')
+    .replace(/ee|ea/g, 'i').replace(/ie$/, 'i').replace(/oo/g, 'u').replace(/ou|ow/g, 'au').replace(/oa/g, 'o').replace(/ey$/, 'ei')
+    .replace(/([^aeiou])y$/, '$1i').replace(/^y(?=[aeiou])/, 'Y').replace(/y/g, 'i').replace(/Y/g, 'y')
+    .replace(/(er|ir|ur)(?=[^aeiou]|$)/g, 'er')
+    .replace(/tch|ch|sh/g, 'C').replace(/th/g, 'z').replace(/ph/g, 'f').replace(/wh/g, 'w').replace(/qu/g, 'kw').replace(/ck/g, 'k')
+    .replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k').replace(/x/g, 'ks').replace(/dg/g, 'j').replace(/g(?=[eiy])/g, 'j').replace(/ng/g, 'n')
+    .replace(/h/g, '').replace(/([^aeiou])u(?=[^aeiou]|$)/g, '$1e').replace(/^u(?=[^aeiou])/, 'e')
+    .replace(/([^aeiou])e$/, '$1');
+  return w.replace(/(.)\1+/g, '$1');
+}
+function frKey(w){ // orthographe française → son
+  w = w.replace(/[ïÿ]/g, 'Y').replace(/[éèêë]$/, 'E').normalize('NFD').replace(/[̀-ͯ]/g, ''); // é final : prononcé
+  w = w.replace(/eau|au/g, 'o').replace(/tch|ch|sh/g, 'C').replace(/dj/g, 'j').replace(/qu/g, 'k').replace(/gu(?=[eiy])/g, 'g')
+    .replace(/g(?=[eiy])/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/ck|c/g, 'k').replace(/ph/g, 'f').replace(/th/g, 'z').replace(/gn/g, 'ni').replace(/x/g, 'ks')
+    .replace(/oi/g, 'wa').replace(/ou(?=[aeiouYE])/g, 'w').replace(/ou/g, 'u').replace(/oeu|eu/g, 'e').replace(/ai(?!Y)|ei(?!Y)/g, 'e')
+    .replace(/aY/g, 'ai').replace(/eY/g, 'ei').replace(/oY/g, 'oi').replace(/uY/g, 'ui').replace(/Y/g, 'i')
+    .replace(/([aeiou])s(?=[aeiou])/g, '$1z').replace(/h/g, '')
+    .replace(/([aeiou])(s|t|d|x|z)$/, '$1').replace(/([^aeiou])e(s?)$/, '$1').replace(/ng$/, 'n').replace(/E/g, 'e');
+  return w.replace(/(.)\1+/g, '$1');
+}
+const keyOf = (words, f) => words.map(f).join('');
+const NEAR = new Set(['bp', 'pb', 'dt', 'td', 'gk', 'kg', 'vf', 'fv', 'sz', 'zs', 'jC', 'Cj', 'zt', 'tz', 'zd', 'dz', 'vw', 'wv']);
+const isV = c => !CONS.includes(c);
+const wOf = s => { let n = 0; for (const c of s) n += isV(c) ? 0.45 : 1; return n; };
+function accSim(a, b){
+  const m = a.length, n = b.length;
+  let prev = [0]; for (let j = 1; j <= n; j++) prev[j] = prev[j - 1] + (isV(b[j - 1]) ? 0.45 : 1);
+  for (let i = 1; i <= m; i++) {
+    const x = a[i - 1], dx = isV(x) ? 0.45 : 1, cur = [prev[0] + dx];
+    for (let j = 1; j <= n; j++) {
+      const y = b[j - 1];
+      const sub = x === y ? 0 : isV(x) && isV(y) ? 0.35 : NEAR.has(x + y) ? 0.4 : 1;
+      cur[j] = Math.min(prev[j] + dx, cur[j - 1] + (isV(y) ? 0.45 : 1), prev[j - 1] + sub);
+    }
+    prev = cur;
+  }
+  return 1 - prev[n] / Math.max(wOf(a), wOf(b), 1);
+}
+const ACC = new Map();
+function accKeys(s){ // les sons possibles d'un nom : à l'anglaise et à la française
+  let r = ACC.get(s); if (r) return r;
+  const W = wordsOf(s).filter(w => !STOP_ACC.has(w));
+  r = [...new Set([keyOf(W, enKey), keyOf(W, frKey)])].filter(Boolean);
+  ACC.set(s, r); return r;
+}
+let accPool = { of: null, keys: [] };
+function accentPool(){
+  if (accPool.of === tracks) return accPool.keys;
+  const set = new Set();
+  for (const t of tracks || []) {
+    for (const a of (t.artist || '').split(', ')) for (const v of artistVariants(a)) accKeys(v).forEach(k => set.add(k));
+    accKeys(cleanTitle(t.name || '')).forEach(k => set.add(k)); if (t.album) accKeys(cleanTitle(t.album)).forEach(k => set.add(k));
+  }
+  return (accPool = { of: tracks, keys: [...set] }).keys;
+}
+function accentMatch(said, target){
+  const tks = accKeys(target); if (!tks.length) return false;
+  const nCons = [...tks[0]].filter(c => !isV(c)).length; if (nCons < 2 || wOf(tks[0]) < 3) return false; // trop court
+  const W = wordsOf(said).filter(w => !STOP_ACC.has(w)); if (!W.length) return false;
+  const tw = wordsOf(target).filter(w => !STOP_ACC.has(w)).length;
+  const need = wOf(tks[0]) >= 7 ? 0.7 : 0.76;
+  const mine = new Set(tks), pool = accentPool();
+  for (let size = 1; size <= Math.min(W.length, tw + 2); size++)
+    for (let i = 0; i + size <= W.length; i++) {
+      const part = W.slice(i, i + size);
+      const wks = [keyOf(part, frKey), keyOf(part, enKey)];
+      let s = 0;
+      for (const wk of wks) for (const tk of tks) if (Math.abs(wOf(wk) - wOf(tk)) <= wOf(tk) * 0.5) s = Math.max(s, accSim(wk, tk));
+      if (s < need) continue;
+      let rival = 0;
+      for (const p of pool) {
+        if (mine.has(p)) continue;
+        for (const wk of wks) { if (Math.abs(wOf(p) - wOf(wk)) > wOf(wk) * 0.5) continue; rival = Math.max(rival, accSim(wk, p)); }
+        if (rival >= s) break;
+      }
+      if (rival < s) return true;
+    }
+  return false;
+}
+// trouvé à l'orthographe près, ou au son (prononciation française, puis accent anglais lu à la française)
+const nameMatch = (said, target) => fuzzyContains(said, target) || soundMatch(said, target) || accentMatch(said, target);
 function fuzzyContains(said, target){
   const T = toks(target), W = toks(said);
   if (!T.length || !W.length) return false;
