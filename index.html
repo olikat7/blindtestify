@@ -262,6 +262,18 @@
     .countdown{margin-top:10px}
     .answer{margin-top:12px;flex-direction:column;gap:8px;min-height:0;text-align:center}
     .heard{font-size:14px}
+    /* écran de jeu en deux temps (téléphone) :
+       pendant le morceau → seulement le micro, en très grand ; réponse dévoilée → seulement les infos */
+    body.m-ask .cover, body.m-ask .meta > .label, body.m-ask .meta > .vrow{display:none}
+    body.m-ask #vGame{height:100%}
+    body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
+    body.m-ask .countdown{width:80%;margin:0 auto 7vh}
+    body.m-ask .answer{margin-top:0;gap:18px}
+    body.m-ask .mic.ear{width:min(66vw,44vh);height:min(66vw,44vh)}
+    body.m-ask .mic.ear svg{width:42%;height:42%}
+    body.m-ask .heard{font-size:17px}
+    body.m-show #micBtn{display:none}
+    body.m-show .cover{width:min(210px,30vh)}
     /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
     .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
     .btns{gap:18px}
@@ -1156,7 +1168,7 @@ function resetGame(){
   $('#welcome').hidden = false; $('#cover').hidden = true; $('#meta').hidden = true; $('#endBox').hidden = true;
   $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + (endless() ? 'partie sans fin.' : 'partie de ' + roundsTotal() + ' morceaux.');
   $('#nowCount').textContent = tracks.length + ' morceaux';
-  updateScore();
+  updateScore(); gameLayout();
 }
 
 // Ce qu'il faut deviner (Réglages) : titre, artiste, album, année — 1 point chacun
@@ -1183,7 +1195,7 @@ function showEnd(){
   stopListening(true);
   player?.pause();
   current = null;
-  $('#cover').hidden = true; $('#meta').hidden = true; $('#welcome').hidden = true; $('#endBox').hidden = false;
+  $('#cover').hidden = true; $('#meta').hidden = true; $('#welcome').hidden = true; $('#endBox').hidden = false; gameLayout();
   clearTimeout(autoNextTimer); autoNextTimer = null;
   const total = history_.reduce((s, e) => s + entryPoints(e), 0);
   say([{ text: `Partie terminée ! Ton score : ${total} sur ${totalMax(history_)}.`, lang: 'fr-FR' }]);
@@ -1278,7 +1290,7 @@ async function playEntry(entry){
 
 function renderTrack(){
   const e = current; if (!e) return;
-  $('#welcome').hidden = true; $('#endBox').hidden = true; $('#cover').hidden = false; $('#meta').hidden = false;
+  $('#welcome').hidden = true; $('#endBox').hidden = true; $('#cover').hidden = false; $('#meta').hidden = false; gameLayout();
   // Flouter immédiatement (sans animation) AVANT d'afficher les infos du nouveau morceau
   const stage = $('#stage');
   stage.classList.add('instant');
@@ -1296,7 +1308,15 @@ function renderTrack(){
   requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('instant')));
 }
 const FIELDS = { cover: '#cover', title: '#fTitle', artist: '#fArtist', album: '#fAlbum', year: '#fYear' };
+// Téléphone : pendant le morceau, seulement le grand micro ; une fois la réponse dévoilée, seulement les infos
+function gameLayout(){
+  const on = MOBILE && !!current && $('#endBox').hidden;
+  const shown = on && (current.answered || allRevealed());
+  document.body.classList.toggle('m-ask', on && !shown);
+  document.body.classList.toggle('m-show', shown);
+}
 function applyMask(){
+  gameLayout();
   if (!current) return;
   for (const [k, sel] of Object.entries(FIELDS)) $(sel).classList.toggle('masked', !current.revealed[k] && !(k === 'year' && current.revealed.album && current.revealed.year === undefined));
   renderCountdown();
@@ -1334,6 +1354,7 @@ const SR = IOS ? null : (window.SpeechRecognition || window.webkitSpeechRecognit
 let rec = null, listening = false, heardAlts = null;
 
 function renderAnswer(){
+  gameLayout();
   const e = current; if (!e) return;
   const mic = $('#micBtn');
   const hf = settings.handsFree;
@@ -1348,8 +1369,7 @@ function renderAnswer(){
     mic.disabled = !ear.on && (closed || ear.busy === 'analyse');
     mic.title = ear.on ? 'Appuie pour annuler' : 'Appuie, puis dis ta réponse';
     mic.setAttribute('aria-label', mic.title);
-    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
-      : !closed ? 'Appuie sur le micro pour répondre' : '';
+    const tip = ear.on ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…' : '';
     if (e.answered && e.heard) showHeard(e.heard, false);
     else if (tip || !e.heard) $('#heard').textContent = tip;
   } else if (hf) {
