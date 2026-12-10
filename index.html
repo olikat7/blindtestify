@@ -1452,9 +1452,90 @@ function whStatus(pct, total){
   }
 }
 
+/* ===================== Détecteur de voix (Silero VAD, gratuit, dans le navigateur) =====================
+   Un petit modèle entraîné à reconnaître la parole humaine (n'importe quelle langue), et non la musique.
+   Il remplace la détection au volume : ta voix est repérée → la musique s'arrête → 2 s de silence →
+   ta phrase part à Whisper. Il écoute le micro « nettoyé » (la musique jouée par la page en est retirée)
+   et ne réagit que si l'anneau est aussi passé à l'orange (voix proche et assez forte, pas une chanson).
+   En cas d'échec du chargement, l'ancienne détection reprend la main. */
+const VAD_LIB = 'https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/';
+const ORT_LIB = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
+const vadS = { mic: null, loading: false, failed: false, listening: false, inSpeech: false, accepted: false };
+const useVad = () => !!vadS.mic && !vadS.failed;
+function loadScript(src){
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = res; s.onerror = () => rej(new Error('chargement impossible')); document.head.append(s);
+  });
+}
+// bibliothèques téléchargées dès l'ouverture du site (environ 2 Mo + le moteur), comme Whisper
+function vadPreload(){
+  return vadS.libs ||= (async () => {
+    if (!window.ort) await loadScript(ORT_LIB + 'ort.wasm.min.js');
+    if (!window.vad) await loadScript(VAD_LIB + 'bundle.min.js');
+  })();
+}
+async function vadStart(){
+  if (settings.engine === 'chrome' || vadS.failed || !ear.on) return;
+  if (vadS.mic) { if (!vadS.listening) { vadS.listening = true; try { await vadS.mic.start(); } catch {} } return; }
+  if (vadS.loading) return;
+  vadS.loading = true;
+  try {
+    await vadPreload();
+    const mic = await window.vad.MicVAD.new({
+      model: 'v5', baseAssetPath: VAD_LIB, onnxWASMBasePath: ORT_LIB, startOnLoad: false,
+      positiveSpeechThreshold: 0.5, negativeSpeechThreshold: 0.35, // plus strict que par défaut : la musique passe moins
+      redemptionMs: 2000,  // 2 s de silence = fin de ta réponse
+      preSpeechPadMs: 400, // on garde le tout début de ta phrase
+      minSpeechMs: 250,    // assez court pour « passe »
+      getStream: () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } }),
+      onSpeechStart: vadSpeechStart, onSpeechEnd: vadSpeechEnd, onVADMisfire: vadMisfire,
+    });
+    vadS.mic = mic; vadS.loading = false;
+    whCaptureStop(); wh.seg = null; // l'ancienne détection au volume n'est plus utilisée
+    elog('détecteur de voix prêt', 'act');
+    if (ear.on) { vadS.listening = true; await mic.start(); }
+  } catch (e) {
+    vadS.loading = false; vadS.failed = true; vadS.mic = null;
+    elog('détecteur de voix indisponible (' + (e.message || e) + ') : ancienne détection', 'err');
+    if (ear.on) earSpawn();
+  }
+}
+async function vadStop(){
+  vadS.inSpeech = vadS.accepted = false;
+  if (vadS.mic && vadS.listening) { vadS.listening = false; try { await vadS.mic.pause(); } catch {} }
+}
+// on n'écoute une réponse que pendant le morceau, micro ouvert, sans annonce ni analyse en cours
+const vadOpen = () => ear.on && !ear.busy && !ear.speaking && !userPaused && !!current && !current.answered && !allRevealed() && $('#endBox').hidden;
+function vadSpeechStart(){
+  if (!vadOpen()) return;
+  vadS.inSpeech = true; vadS.accepted = false;
+  if (voiceLoud(700)) vadAccept(); // sinon : accepté dès que l'anneau passe à l'orange (voir le niveau du micro)
+}
+function vadAccept(){
+  if (vadS.accepted || !vadOpen()) return;
+  vadS.accepted = true; ear.lastVoice = vadS.voiceAt = Date.now();
+  voiceStop(); // la musique s'arrête complètement
+  if (useHybrid() || useWhisper()) { wh.seg = { hyb: true, vad: true, confirmed: true, chunks: [], ms: 0, start: 0, silent: 0, peak: 0 }; wh.chromeAlts = []; }
+  elog('voix détectée : musique arrêtée, je t\'écoute', 'act');
+}
+function vadMisfire(){ // trop court pour être une phrase
+  const was = vadS.accepted; vadS.inSpeech = vadS.accepted = false;
+  if (was && wh.seg?.vad) { wh.seg = null; probeMiss(); }
+}
+function vadSpeechEnd(audio){
+  const was = vadS.accepted; vadS.inSpeech = vadS.accepted = false;
+  if (!was) return; // voix sans anneau orange : paroles de la chanson ou voix lointaine
+  if (!useHybrid() && !useWhisper()) return; // Whisper pas encore prêt : ce que Chrome a compris fait la réponse
+  const seg = wh.seg; if (!seg || !seg.vad) return; // une commande (« stop », « next »…) a déjà été traitée
+  wh.seg = null;
+  micBusy('analyse'); elog('fin de ta phrase : analyse… (micro fermé)');
+  if (!whSendAudio(audio, 'vad')) hybFallback();
+}
+
 // Capture du micro (avec annulation d'écho : la musique jouée par la page est en grande partie retirée)
 async function whCaptureStart(){
-  if (wh.stream || !(useWhisper() || useHybrid())) return;
+  if (wh.stream || useVad() || !(useWhisper() || useHybrid())) return;
   try {
     wh.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
   } catch (e) { elog('micro inaccessible : ' + e.message, 'err'); return; }
@@ -1536,6 +1617,7 @@ function hybFrame(copy, rms, frameMs){
   else if (!seg.confirmed && seg.ms - seg.start > 6000) hybEnd(); // 6 s de son sans un mot reconnu : bruit continu
 }
 function hybBegin(tentative){
+  if (useVad()) { if (vadS.inSpeech) vadAccept(); return; } // le détecteur de voix décide seul du début de ta phrase
   if (wh.seg || ear.speaking || !wh.stream || isPaused()) return;
   // morceau déjà jugé ou révélé : plus d'enregistrement (les commandes passent par Chrome directement)
   const e = current;
@@ -1608,9 +1690,15 @@ function whSend(seg){
     let sum = 0; for (let j = a; j < b; j++) sum += all[j];
     audio[i] = b > a ? sum / (b - a) : all[a] || 0;
   }
+  return whSendAudio(audio, seg.probe ? 'probe' : '');
+}
+// Envoi à Whisper d'un son déjà à 16 kHz. kind : 'probe' (Chrome n'avait reconnu aucun mot),
+// 'vad' (phrase découpée par le détecteur de voix), '' (phrase confirmée par Chrome)
+function whSendAudio(audio, kind){
+  if (!wh.worker || !wh.ready || audio.length < 16000 * 0.25) return false;
   wh.pending++;
   wh.worker.postMessage({ type: 'run', id: ++wh.id, audio, langs: ['fr', 'en'] }, [audio.buffer]);
-  if (seg.probe) (wh.probeIds = wh.probeIds || new Set()).add(wh.id); // phrase que Chrome n'avait pas confirmée
+  if (kind) (wh.probeIds = wh.probeIds || new Map()).set(wh.id, kind);
   return true;
 }
 // Phrases que Whisper « invente » sur du bruit ou de la musique
@@ -1622,9 +1710,12 @@ function whText(m){
   const texts = (m.texts || []).map(t => t.replace(/\s+/g, ' ').trim()).filter(t => t && !WH_JUNK.test(t));
   if (settings.engine === 'hybrid') {
     wh.doneAt = Date.now();
-    const probe = !!wh.probeIds?.delete(m.id);
+    const kind = wh.probeIds?.get(m.id) || ''; wh.probeIds?.delete(m.id);
+    const probe = !!kind;
     if (wh.skip) { wh.skip--; wh.chromeAlts = []; ear.deep = false; if (probe) probeMiss(); return; } // une commande a déjà été traitée
-    if (probe) {
+    // phrase du détecteur de voix : c'est bien quelqu'un qui parle ; si Whisper n'y trouve aucun mot, pas de verdict
+    if (kind === 'vad' && !texts.length && !(wh.chromeAlts || []).length) return probeMiss((m.texts || []).find(Boolean));
+    if (kind === 'probe') {
       // son que Chrome n'avait pas reconnu : on ne garde que ce qui ressemble à une réponse ou à une commande
       // (une toux ou un bruit ne doivent pas donner un « incorrect »)
       const e = current, open = e && !e.answered && !allRevealed();
@@ -1667,12 +1758,12 @@ function earStart(){
   if (ear.on) return;
   ear.on = true; ear.paused = false; ear.userOff = false; ear.pauseOff = false; ear.busy = null; clearTimeout(ear.busyTimer);
   elog('micro activé', 'act');
-  earSpawn(); levelStart(); renderAnswer();
+  earSpawn(); levelStart(); vadStart(); renderAnswer();
 }
 function earStop(){
   ear.on = false; clearTimeout(ear.restartTimer); clearTimeout(ear.bufTimer); ear.buf = [];
   ear.busy = null; clearTimeout(ear.busyTimer);
-  earKill(); whCaptureStop(); unduck(); levelStop(); renderAnswer();
+  earKill(); whCaptureStop(); vadStop(); unduck(); levelStop(); renderAnswer();
 }
 function earKill(){
   clearTimeout(ear.interimTimer); ear.interim = '';
@@ -1781,8 +1872,10 @@ function earInterim(t){
   if (ear.speaking) { if (hushCheck([t])) ear.hushed = Date.now(); return; }
   // Des mots, mais la jauge n'est pas passée à l'orange : ce sont sans doute les paroles de la chanson
   if (!ear.ducked && !wh.seg && !voiceLoud(1500) && !matchCommand([t])) return;
+  // détecteur de voix actif : des mots sans voix détectée = les paroles de la chanson
+  if (useVad() && !vadS.inSpeech && Date.now() - (vadS.voiceAt || 0) > 3000 && !matchCommand([t])) return;
   if (useHybrid()) { if (wh.seg) hybConfirm(); else hybBegin(); } // Chrome entend des mots : Whisper prend ta phrase
-  else if (current && !current.answered && !allRevealed()) voiceStop(); // Chrome seul : la musique s'arrête aussi
+  else if (current && !current.answered && !allRevealed() && (!useVad() || vadS.inSpeech)) voiceStop(); // Chrome seul : la musique s'arrête aussi
   ear.lastVoice = Date.now();
   $('#heard').textContent = '« ' + t.trim() + ' … »';
   $('#heard').classList.remove('ignored');
@@ -1807,6 +1900,10 @@ function earFinal(alts, conf, fromWhisper){
   if (!fromWhisper && !ear.ducked && !wh.seg && !wh.pending && !ear.buf.length && !voiceLoud(2000) && !matchCommand(alts)) {
     elog('ignoré (jauge verte, sans doute la musique) : « ' + alts[0] + ' »'); return;
   }
+  // Chrome seul + détecteur de voix : des mots sans voix détectée = les paroles de la chanson
+  if (useVad() && !useHybrid() && !fromWhisper && !matchCommand(alts) && Date.now() - (vadS.voiceAt || 0) > 3000) {
+    elog('ignoré (aucune voix détectée) : « ' + alts[0] + ' »'); return;
+  }
   if (useHybrid() && !fromWhisper) {
     ear.lastText = Date.now();
     const cmd = matchCommand(alts);
@@ -1820,7 +1917,11 @@ function earFinal(alts, conf, fromWhisper){
         return; // Whisper va donner la version complète
       }
     } else if (!cmd && Date.now() - (wh.doneAt || 0) < 2500) return; // déjà transcrit par Whisper
-    else if (!cmd) { hybBegin(); if (wh.seg) { wh.chromeAlts.push(...alts); return; } }
+    else if (!cmd) {
+      hybBegin(); if (wh.seg) { wh.chromeAlts.push(...alts); return; }
+      // détecteur de voix actif mais aucune voix repérée : ce sont les paroles de la chanson
+      if (useVad()) { elog('ignoré (aucune voix détectée) : « ' + alts[0] + ' »'); return; }
+    }
   }
   if (Date.now() - (ear.hushed || 0) < 2000) { ear.hushed = 0; return; } // le « tais-toi » déjà traité
   ear.lastVoice = ear.lastText = Date.now();
@@ -2042,6 +2143,8 @@ async function levelStart(){
     mic.style.setProperty('--lvl', Math.sqrt(Math.min(1, rms / (LOUD * 2.5))).toFixed(3));
     mic.classList.toggle('loud', rms > LOUD);
     if (rms > LOUD && !ear.speaking) lvl.loudAt = Date.now(); // jauge orange : une vraie voix, pas juste la musique
+    // détecteur de voix : une voix repérée + l'anneau orange = c'est toi, la musique s'arrête
+    if (vadS.inSpeech) { if (rms > LOUD) vadAccept(); if (vadS.accepted) ear.lastVoice = vadS.voiceAt = Date.now(); }
     // Détection directe de ta voix : un niveau nettement au-dessus du fond musical pendant 0,3 s
     // → on baisse la musique tout de suite, sans attendre la transcription
     if (!ear.speaking) {
@@ -2342,6 +2445,7 @@ document.addEventListener('keydown', ev => {
   // (une seule fois : ensuite il est relu depuis le cache du navigateur, qu'on demande de ne pas effacer)
   navigator.storage?.persist?.().catch(() => {});
   whLoad();
+  if (settings.engine !== 'chrome') vadPreload().catch(() => {});
   await handleRedirect();
   if (!getTok()) { setView('login'); return; }
   initPlayer();
