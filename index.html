@@ -1521,7 +1521,9 @@ function say(parts){
       if (ear.on) setTimeout(earResume, 250);
       resolve();
     };
-    const guard = setTimeout(finish, 20000);
+    // filet : si le navigateur ne signale jamais la fin (iPhone qui bloque la voix), on n'attend que la durée
+    // normale de l'annonce (environ 1 s pour 12 caractères), pas 20 s micro fermé et musique coupée
+    const guard = setTimeout(finish, Math.min(20000, 2500 + 85 * parts.reduce((n, p) => n + p.text.length, 0)));
     // Moins de changements de voix = moins de blancs : morceaux voisins de même langue regroupés,
     // et tout en une seule phrase si une voix française « multilingue » sait aussi dire l'anglais
     const multi = pickMulti();
@@ -2170,13 +2172,22 @@ function pttStart(){
   if (ear.on || ear.busy || !current || current.answered || allRevealed() || !$('#endBox').hidden) return;
   if (!wh.ready) { toast(wh.failed ? 'La reconnaissance vocale n\'a pas pu démarrer sur ce téléphone.' : 'La reconnaissance vocale se charge encore, réessaie dans un instant.', true); return; }
   ear.ptt = true;
+  // tu appuies pour parler : une annonce en cours (ou restée « bloquée » par iOS) ne doit pas fermer l'écoute
+  if (ear.speaking) { try { speechSynthesis.cancel(); } catch {} ear.sayId = (ear.sayId || 0) + 1; ear.speaking = false; ear.sayPaused = false; }
   voiceStop(); // iOS couperait Spotify de toute façon en ouvrant le micro
   ttsUnlock(); ctxWake(); // geste de l'utilisateur : la voix et le son de la page peuvent démarrer
   earStart();
   clearTimeout(ear.pttTimer);
   const t0 = Date.now(), check = () => { // rien dit en 8 s (ou micro ouvert plus de 20 s) : on referme
     if (!ear.ptt) return;
-    if ((!vadS.accepted && !wh.seg) || Date.now() - t0 > 20000) { elog('rien entendu : micro refermé'); pttCancel(); }
+    if ((!vadS.accepted && !wh.seg) || Date.now() - t0 > 20000) {
+      const why = !vadS.mic ? (vadS.failed ? 'détecteur de voix indisponible' : 'détecteur de voix pas encore prêt')
+        : !vadS.listening ? 'détecteur à l\'arrêt' : !vadOpen() ? 'écoute fermée (' + (ear.busy || (ear.speaking ? 'annonce' : 'état')) + ')' : 'aucune voix détectée';
+      const ctx = [...audioCtxs].map(c => c.state).join('/');
+      elog('rien entendu : micro refermé (' + why + ', son : ' + ctx + ')', 'err');
+      toast('Je ne t\'ai pas entendu (' + why + '). Réappuie sur le micro et parle juste après.', true);
+      pttCancel();
+    }
     else ear.pttTimer = setTimeout(check, 2000);
   };
   ear.pttTimer = setTimeout(check, 8000);
