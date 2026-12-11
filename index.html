@@ -610,6 +610,21 @@ if (settings.engineV !== 3) { settings.engine = 'hybrid'; settings.engineV = 3; 
 // 30 s pour répondre au lieu de 20 (une seule fois : un autre choix fait ensuite dans les Réglages est gardé)
 if (!settings.revealV) { if (settings.revealSec === 20) settings.revealSec = 30; settings.revealV = 1; LS.set('bt_settings', JSON.stringify(settings)); }
 const saveSettings = () => LS.set('bt_settings', JSON.stringify(settings));
+// Toujours la dernière version : GitHub Pages laisse le navigateur garder la page 10 min (Chrome sur iPhone
+// la garde parfois bien plus). Au chargement (et au retour sur l'onglet), on compare la page gardée en mémoire
+// avec celle du serveur ; si elle a changé, on recharge (une fois par minute au plus, pour éviter toute boucle).
+async function selfUpdate(){
+  if (!/^https?:$/.test(location.protocol) || /[?&](code|error)=/.test(location.search)) return; // pas pendant la connexion Spotify
+  try {
+    const u = location.pathname, last = +(sessionStorage.getItem('bt_upd') || 0);
+    if (Date.now() - last < 60000) return;
+    const cached = await (await fetch(u, { cache: 'force-cache' })).text();
+    const fresh = await (await fetch(u, { cache: 'reload' })).text(); // met aussi la mémoire du navigateur à jour
+    if (fresh && cached !== fresh && fresh.includes('function selfUpdate')) { sessionStorage.setItem('bt_upd', Date.now()); location.reload(); }
+  } catch {}
+}
+selfUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !current) selfUpdate(); });
 // Téléphone ou tablette (iPad compris)
 const MOBILE = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // iPhone / iPad : tous les navigateurs y sont Safari « déguisé » (Chrome compris)
