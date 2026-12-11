@@ -317,7 +317,8 @@
     body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh)}
     body.m-ask .heard{font-size:17px}
     body.m-show #micBtn{display:none}
-    body.m-show .cover{width:min(210px,30vh)}
+    body.m-show .cover{width:min(200px,24vh)}
+    body.m-show .mscore{margin-top:12px}
     /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
     .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
     .btns{gap:22px}
@@ -335,7 +336,7 @@
       padding:10px 0 calc(22px + env(safe-area-inset-bottom))}
     .mctl[hidden]{display:none !important}
     #mPrev:disabled{opacity:.3}
-    body.m-show .mcount{margin:14px 0 0}
+    body.m-show .mcount{margin:8px 0 0}
     .mscore{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 20px 9px 16px;border-radius:999px;
             background:rgba(140,240,55,.12);border:1px solid rgba(140,240,55,.35);color:var(--accent)}
     .mscore[hidden]{display:none}
@@ -353,9 +354,11 @@
     .gback:active{opacity:.6}
     .gtitle{flex:1;text-align:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-    body.m-ask #vGame, body.m-show #vGame{display:flex;flex-direction:column;min-height:100%}
-    body.m-ask #vGame{height:100%}
-    body.m-ask .stage, body.m-show .stage{flex:1}
+    /* l'écran de jeu fait exactement la hauteur de l'écran : les boutons du bas restent TOUJOURS visibles ;
+       si la réponse est trop haute (petit écran), c'est elle qui défile, entre le haut et les boutons */
+    body.m-ask #vGame, body.m-show #vGame{display:flex;flex-direction:column;height:100%;min-height:0}
+    body.m-ask main, body.m-show main{overflow:hidden}
+    body.m-ask .stage, body.m-show .stage{flex:1 1 auto;min-height:0;overflow-y:auto}
     body.m-ask .stage{height:auto;min-height:0}
     body.m-ask .stage, body.m-show .stage{background:none}
     body.m-ask .toast, body.m-show .toast{top:calc(env(safe-area-inset-top) + 60px)}
