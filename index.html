@@ -2049,7 +2049,7 @@ function startListening(){
       text += r[0].transcript + ' ';
       if (r.isFinal) finals.push([...r].map(a => a.transcript));
     }
-    $('#heard').textContent = '« ' + text.trim() + ' »';
+    liveText(text);
     // Combine les morceaux de phrase : chaque alternative du dernier segment + le reste
     const all = [];
     for (let i = 0; i < ev.results.length; i++) all.push([...ev.results[i]].map(a => a.transcript));
@@ -3070,8 +3070,7 @@ function earInterim(t){
   if (useHybrid()) { if (wh.seg) hybConfirm(); else hybBegin(); } // Chrome entend des mots : Whisper prend ta phrase
   else if (current && !current.answered && !allRevealed() && (!useVad() || vadS.inSpeech)) voiceStop(); // Chrome seul : la musique s'arrête aussi
   ear.lastVoice = Date.now();
-  $('#heard').textContent = '« ' + t.trim() + ' … »';
-  $('#heard').classList.remove('ignored');
+  liveText(t);
   duck();
   if (ear.bufTimer) { clearTimeout(ear.bufTimer); ear.bufTimer = setTimeout(earFlush, 1300); }
   // Chrome ne confirme pas toujours un mot court (« pass ») : si rien n'est confirmé
@@ -3106,7 +3105,7 @@ function earFinal(alts, conf, fromWhisper){
         wh.chromeAlts = []; ear.deep = false;
       } else {
         hybConfirm(); (wh.chromeAlts = wh.chromeAlts || []).push(...alts);
-        $('#heard').textContent = '« ' + alts[0] + ' … »';
+        liveText(alts[0]);
         return; // Whisper va donner la version complète
       }
     } else if (!cmd && Date.now() - (wh.doneAt || 0) < 2500) return; // déjà transcrit par Whisper
@@ -3147,7 +3146,7 @@ function earFlush(){
   if (cmd && !(open && anyFound(e, resNow))) {
     const label = { pass: 'je passe', giveup: 'je ne sais pas', next: 'next', prev: 'previous', pause: 'pause', play: 'play',
                     volup: 'plus fort', voldown: 'moins fort', replay: 'réécouter', score: 'score' }[cmd];
-    $('#heard').textContent = '« ' + h.text + ' » → ' + label;
+    $('#heard').textContent = '« ' + h.text + ' » → ' + label; $('#typedIn').value = '';
     $('#heard').classList.remove('ignored');
     elog('→ commande : ' + label, 'act');
     // ces commandes gèrent elles-mêmes la musique (pause, autre morceau, réponse dévoilée) : pas de reprise ici
@@ -3213,6 +3212,8 @@ function decide(e){
   elog('→ verdict : ' + (allFound(e, res) ? 'correct' : anyFound(e, res) ? 'en partie' : 'incorrect'), 'act');
   acceptAnswer(e, e.saidText, res);
 }
+// ce que le micro entend, en direct : écrit dans le champ de réponse (tu peux le corriger, puis Entrée)
+function liveText(t){ if (!$('#typedForm').hidden) $('#typedIn').value = t.trim(); }
 function showHeard(t, ignored){
   $('#heard').textContent = (ignored ? 'ignoré : ' : '') + '« ' + t + ' »';
   $('#heard').classList.toggle('ignored', ignored);
@@ -4085,12 +4086,14 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'MediaTrackNext') { ev.preventDefault(); next(); return; }
   if (ev.key === 'MediaTrackPrevious') { ev.preventDefault(); prev(); return; }
   if (ev.key === 'MediaPlayPause') { ev.preventDefault(); togglePlay(); return; }
-  if (document.body.dataset.view !== 'game' || ev.target.matches('input, select')) return;
+  if (document.body.dataset.view !== 'game' || ev.target.matches('input, select, textarea')) return;
+  // taper directement, sans cliquer : la première lettre envoie le curseur dans le champ de réponse (et s'y écrit)
+  const typed = $('#typedForm');
+  if (ev.key.length === 1 && ev.key !== ' ' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !typed.hidden && typed.offsetParent) { $('#typedIn').focus(); return; }
   if (ev.key === 'Enter') { ev.preventDefault(); micToggle(); }
   else if (ev.code === 'Space') { ev.preventDefault(); togglePlay(); }
   else if (ev.key === 'ArrowRight') next();
   else if (ev.key === 'ArrowLeft') prev();
-  else if (ev.key.toLowerCase() === 'r') revealAll();
 });
 
 /* ===================== Démarrage ===================== */
