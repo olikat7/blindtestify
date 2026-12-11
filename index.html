@@ -38,7 +38,9 @@
   .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip:hover{border-color:var(--accent)}
   .iconbtn{background:none;border:none;padding:8px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
-  .menubtn,.mscore{display:none}
+  .menubtn,.mscore,.mcount{display:none}
+  header{position:relative}
+  .mcount{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
   .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
         background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #000c}
   .menu[hidden]{display:none}
@@ -167,9 +169,10 @@
   .mic.ear.loud{--ring:#f59e0b}
   .mic.ear.off,.mic.ear.hold{--ring:#4a4a4a}
   .mic.ear.busy{box-shadow:none}
-  .mic.ear.busy::before,.mic.ear.talk::before{display:none}
+  .mic.ear.busy::before{display:none}
+  .mic.ear.talk::before{background:var(--ring)} /* pendant que tu parles : anneau complet, il suit le volume de ta voix */
   /* iPhone, « appuyer pour répondre » : rouge et pulsant pendant que le micro écoute */
-  .mic.ear.talk{background:#f15e6c;color:#fff;animation:pulse 1.1s infinite;box-shadow:none}
+  .mic.ear.talk{background:#f15e6c;color:#fff;--ring:#f15e6c;--rv:14px}
   .mic.ear svg{width:40%;height:40%}
   .mic.ear #micLabel{display:none}
   .mic.ear .slash{display:none}
@@ -318,6 +321,7 @@
     footer{display:none}
     #plChip, #scoreBox, #devDot, #openSettings{display:none !important}
     .menubtn{display:grid;color:var(--text)}
+    .mcount{display:block}
     .mscore{display:block;color:var(--muted);font-size:16px;margin-top:10px}
     .mscore b{color:var(--text)}
     body.m-ask .mscore{margin-top:4vh;font-size:18px}
@@ -347,6 +351,7 @@
     <span>Blindtestify</span>
   </div>
   <div class="spacer"></div>
+  <span class="mcount" id="mCount"></span><!-- téléphone : « 5 / 50 » -->
   <button class="chip" id="plChip" title="Changer de playlist" hidden>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm15-6v6.3a3 3 0 1 0 2 2.7V8h3V6h-5z"/></svg>
     <span id="plChipName">Playlist</span>
@@ -561,6 +566,7 @@
     <label class="chk"><input type="checkbox" id="sShuffle"> Morceaux dans un ordre aléatoire (sinon : l'ordre de la playlist)</label>
     <label class="chk"><input type="checkbox" id="sHands"> Mains libres : le micro écoute en permanence</label>
     <label class="chk"><input type="checkbox" id="sVoice"> Annonces vocales (correct / incorrect…)</label>
+    <button class="btn ghost" id="voiceTest" style="margin:4px 0 6px;padding:6px 14px;font-size:13px">Tester la voix</button>
     <label style="margin-top:6px">Volume de la voix</label>
     <input type="range" id="sVoiceVol" min="0.05" max="1" step="0.05" style="width:100%;accent-color:var(--green)">
     <label class="chk"><input type="checkbox" id="sAuto"> Passer automatiquement au morceau suivant</label>
@@ -722,7 +728,9 @@ for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev,
 // passe le son en « mode appel » que pendant ce temps-là. (Une 1re version, micro ouvert en permanence, dégradait le son.)
 if (IOS && settings.outV !== 2) { if (settings.output === 'remote') settings.output = 'auto'; settings.outV = 2; saveSettings(); }
 // réglage jamais touché = « automatique » (la valeur n'est enregistrée qu'une fois choisie dans les Réglages)
-const PREVIEW = () => settings.output === 'preview' || ((settings.output || 'auto') === 'auto' && IOS) || playlist?.src === 'deezer';
+// Ordinateur sans Spotify Premium (le lecteur de Spotify l'exige) : extraits Deezer, automatiquement
+let spNoPremium = false;
+const PREVIEW = () => settings.output === 'preview' || ((settings.output || 'auto') === 'auto' && (IOS || spNoPremium)) || playlist?.src === 'deezer';
 const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.output !== 'page' && MOBILE));
 const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
@@ -822,6 +830,7 @@ async function showPicker(){
     grid.innerHTML = ''; $('#plEmpty').hidden = false; $('#plEmpty').textContent = 'Chargement des playlists…';
     try {
       me = me || await api('/me');
+      if (me.product && me.product !== 'premium' && !spNoPremium) { const was = outMode(); spNoPremium = true; if (outMode() !== was) { switchOutput(); toast('Pas de Spotify Premium : la musique sera jouée en extraits de 30 s (Deezer).'); } }
       $('#meName').textContent = me.display_name || me.id;
       playlists = (await fetchAll('/me/playlists?limit=50')).filter(Boolean);
     } catch (e) { $('#plEmpty').textContent = 'Impossible de charger les playlists : ' + e.message; return; }
@@ -1209,9 +1218,9 @@ function remoteAwake(){
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
 //   et il se referme dès la fin de la phrase pour que Spotify puisse rejouer.
-// « Appuyer pour répondre » sur iPhone : toujours avec l'app Spotify (iOS la coupe dès que la page ouvre le micro) ;
-// avec les extraits Deezer, seulement si « Mains libres » est décoché (sinon le micro écoute en permanence, comme sur PC)
-const PTT = () => IOS && ((player instanceof PreviewPlayer && !settings.handsFree) || (player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType))));
+// « Appuyer pour répondre » sur iPhone, toujours : micro ouvert en permanence, il entendait aussi la musique
+// (le son de l'iPhone se dégrade en plus, « mode appel ») ; avec l'app Spotify, iOS la couperait
+const PTT = () => IOS && (player instanceof PreviewPlayer || (player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType))));
 
 /* ===================== Extraits Deezer (iPhone) =====================
    Sur iPhone, Spotify ne joue pas dans une page web. La page joue donc elle-même l'extrait de 30 s du
@@ -1321,7 +1330,11 @@ function initPlayer(){
   player.addListener('not_ready', () => { deviceId = null; updateDot(); });
   player.addListener('initialization_error', ({ message }) => toast('Lecteur : ' + message + ' (utilise Chrome, Edge ou Firefox)', true));
   player.addListener('authentication_error', ({ message }) => toast('Authentification lecteur : ' + message, true));
-  player.addListener('account_error', () => toast('Spotify Premium est nécessaire pour la lecture.', true));
+  player.addListener('account_error', () => { // pas de Premium : les extraits Deezer prennent le relais
+    if (spNoPremium) return; spNoPremium = true;
+    toast('Pas de Spotify Premium : la musique sera jouée en extraits de 30 s (Deezer).');
+    setTimeout(switchOutput, 0);
+  });
   player.addListener('playback_error', ({ message }) => toast('Lecture : ' + message, true));
   player.addListener('player_state_changed', onPlayerState);
   player.connect();
@@ -1372,7 +1385,10 @@ function silentWavUrl(){
 // la voix des annonces doit être « débloquée » par un geste de l'utilisateur (iPhone)
 function ttsUnlock(){
   if (ear.ttsUnlocked || !('speechSynthesis' in window)) return;
-  ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance('ok'); u.volume = 0; u.rate = 2; speechSynthesis.speak(u); elog('voix débloquée'); } catch {}
+  ear.ttsUnlocked = true;
+  // iPhone : une phrase muette ne « débloque » pas toujours la voix → une vraie phrase, au toucher de « Lancer la partie »
+  const loud = IOS && settings.voice;
+  try { const u = new SpeechSynthesisUtterance(loud ? 'C\'est parti !' : 'ok'); u.lang = 'fr-FR'; u.volume = loud ? 1 : 0; if (!loud) u.rate = 2; speechSynthesis.speak(u); elog('voix débloquée'); } catch {}
 }
 function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une action de l'utilisateur)
   if (REMOTE() || PREVIEW()) { // télécommande : pas de son silencieux ; extraits : la page joue déjà le son (sur téléphone, il couperait l'app Spotify)
@@ -1496,11 +1512,11 @@ function updateScore(){
     $('#scoreVal').textContent = pts;
     $('#roundVal').textContent = Math.max(0, hIdx + 1) + '/' + roundsLabel();
   }
-  // téléphone : le même score, sous le micro
-  const ms = $('#mScore'); ms.hidden = box.hidden || !current;
-  ms.innerHTML = '';
-  ms.append('Morceau ', Object.assign(document.createElement('b'), { textContent: $('#roundVal').textContent }),
-            ' · Score ', Object.assign(document.createElement('b'), { textContent: $('#scoreVal').textContent }));
+  // téléphone : « 5 / 50 » en haut (sans limite : sur le nombre de morceaux de la playlist), « Score : 13 % » sous le micro
+  const on = !box.hidden && !!current, st2 = gameStats();
+  $('#mCount').textContent = on ? (hIdx + 1) + ' / ' + (endless() ? tracks.length : roundsTotal()) : '';
+  const ms = $('#mScore'); ms.hidden = !on;
+  ms.textContent = 'Score : ' + (st2.max ? st2.pct + ' %' : '—');
   statsSave();
 }
 // Réussite : points marqués / points possibles, sur les morceaux terminés (réponse donnée, ou dévoilée).
@@ -1937,7 +1953,12 @@ function say(parts){
       const u = new SpeechSynthesisUtterance(p.text);
       u.lang = p.lang; const v = IOS ? null : multi || pickVoice(p.lang.slice(0, 2)); if (v) u.voice = v;
       u.rate = 1.03; u.volume = IOS ? 1 : settings.voiceVol;
-      if (IOS) u.onstart = () => elog('voix : « ' + p.text.slice(0, 40) + ' »');
+      if (IOS) {
+        let started = false;
+        u.onstart = () => { started = true; elog('voix : « ' + p.text.slice(0, 40) + ' »'); };
+        setTimeout(() => { if (!started && !finished && !ear.voiceWarned) { ear.voiceWarned = true; elog('voix : l\'iPhone ne la lance pas', 'err');
+          toast('L\'iPhone ne lance pas la voix. Vérifie le bouton silencieux, puis Réglages → « Tester la voix ».', true); } }, 2500);
+      }
       u.onend = () => { if (--left <= 0) finish(); };
       u.onerror = ev => { elog('voix muette : ' + (ev.error || 'erreur'), 'err'); if (--left <= 0) finish(); };
       speechSynthesis.speak(u);
@@ -3416,6 +3437,17 @@ $('#mQuit').onclick = () => { // fin de la partie : le morceau en cours, pas enc
   menuClose();
   if (current && !entryDone(current)) { history_.pop(); hIdx = history_.length - 1; }
   if (history_.length) showEnd(); else { stopListening(true); player?.pause(); current = null; resetGame(); }
+};
+$('#voiceTest').onclick = () => {
+  if (!('speechSynthesis' in window)) { toast('Ce navigateur ne sait pas parler.', true); return; }
+  try { speechSynthesis.cancel(); } catch {}
+  const u = new SpeechSynthesisUtterance('Voici la voix qui donne les réponses.'); u.lang = 'fr-FR'; u.volume = IOS ? 1 : settings.voiceVol;
+  let started = false;
+  u.onstart = () => { started = true; };
+  u.onend = () => toast('Voix OK.');
+  u.onerror = ev => toast('La voix a échoué : ' + (ev.error || 'erreur inconnue'), true);
+  speechSynthesis.speak(u); ear.ttsUnlocked = true;
+  setTimeout(() => { if (!started) toast('Rien ne se lance : vérifie le bouton silencieux de l\'iPhone (sur le côté) et le volume.', true); }, 2500);
 };
 $('#sShuffle').onchange = () => { if ($('#sShuffle').checked !== !!settings.shuffle) toggleShuffle(); };
 $('#plSearch').oninput = renderPlaylists;
