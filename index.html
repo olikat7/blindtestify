@@ -2074,7 +2074,7 @@ function startListening(){
       text += r[0].transcript + ' ';
       if (r.isFinal) finals.push([...r].map(a => a.transcript));
     }
-    liveText(text);
+    liveText(text, true);
     // 2 s sans rien dire après avoir parlé : la réponse part toute seule
     clearTimeout(silenceTimer); if (text.trim()) silenceTimer = setTimeout(() => { if (listening) stopListening(); }, 2000);
     // Combine les morceaux de phrase : chaque alternative du dernier segment + le reste
@@ -3243,7 +3243,7 @@ function decide(e){
   acceptAnswer(e, e.saidText, res);
 }
 // ce que le micro entend, en direct : écrit dans le champ de réponse (tu peux le corriger, puis Entrée)
-function liveText(t){ if (!$('#typedForm').hidden) $('#typedIn').value = snapText(t); } // recalé sur un vrai nom si ça sonne pareil
+function liveText(t, all){ if (!$('#typedForm').hidden) $('#typedIn').value = snapText(all ? t : ((current?.saidText || '') + ' ' + t)); } // recalé sur un vrai nom si ça sonne pareil
 function showHeard(t, ignored){
   $('#heard').textContent = (ignored ? 'ignoré : ' : '') + '« ' + t + ' »';
   $('#heard').classList.toggle('ignored', ignored);
@@ -3536,12 +3536,13 @@ function snapNames(){
 function snapText(text){
   const list = snapNames(); let items = text.trim().split(/\s+/).filter(Boolean).map(w => ({ w }));
   if (!list.length || !items.length) return text.trim();
-  for (let round = 0; round < 3; round++) {
+  const words = (i, n) => items.slice(i, i + n).map(x => x.w).join(' ');
+  for (let round = 0; round < 4; round++) {
     let best = null;
     for (let i = 0; i < items.length; i++)
       for (let size = 1; size <= 6 && i + size <= items.length; size++) {
-        const span = items.slice(i, i + size); if (span.some(x => x.name)) break;
-        const wk = sound(span.map(x => x.w).join(' ')); if (wk.length < 3) continue;
+        if (items.slice(i, i + size).some(x => x.name)) break;
+        const wk = sound(words(i, size)); if (wk.length < 3) continue;
         let top = 0, key = '', name = '', rival = 0;
         for (const [k, n] of list) {
           if (Math.abs(k.length - wk.length) > k.length * 0.5) continue;
@@ -3552,13 +3553,24 @@ function snapText(text){
         const need = key.length >= 8 ? 0.68 : key.length >= 6 ? 0.72 : 0.75;
         if (top < need || rival >= top) continue;
         const score = top + size * 0.01;
-        if (!best || score > best.score) best = { score, i, size, name };
+        if (!best || score > best.score) best = { score, i, size, name, key, need };
       }
     if (!best) break;
+    // le nom absorbe les mots voisins qui en font partie (« the in » + « town Cent » → Devin Townsend)
+    for (let grown = true; grown; ) {
+      grown = false;
+      for (const [di, ds] of [[-1, 1], [0, 1]]) {
+        const i = best.i + di, n = best.size + ds;
+        if (i < 0 || i + n > items.length || items.slice(i, i + n).some(x => x.name)) continue;
+        if (sim(sound(words(i, n)), best.key) >= best.need) { best.i = i; best.size = n; grown = true; }
+      }
+    }
     items.splice(best.i, best.size, { name: best.name });
   }
-  const names = items.filter(x => x.name).map(x => x.name);
-  return names.length ? [...new Set(names)].join(' – ') : text.trim();
+  // les mots non reconnus restent affichés : rien de ce que tu as dit ne disparaît
+  let out = '';
+  items.forEach((x, k) => { out += (k ? (x.name && items[k - 1].name ? ' – ' : ' ') : '') + (x.name || x.w); });
+  return out;
 }
 /* ---------- comparaison « à l'accent » ----------
    Tu dis un nom anglais, Whisper l'écrit comme un mot français qui sonne pareil (« Aïouè tou hèle »).
