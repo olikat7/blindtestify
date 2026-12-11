@@ -32,7 +32,7 @@
   }
   *{box-sizing:border-box}
   /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
-  .paper, .brand, .swprev, .cd b, .typed input, .card h1, .picker h2, .endbox h2, .welcome h2, .gtitle{font-size-adjust:none}
+  .paper, .brand, .swprev, .cd b, .card h1, .picker h2, .endbox h2, .welcome h2, .gtitle{font-size-adjust:none}
   .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
   .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
   .paper s{text-decoration-thickness:2px}
@@ -216,7 +216,7 @@
   .typed{display:flex;align-items:center;gap:4px;width:min(520px,92%);height:56px;padding:0 6px 0 22px;border-radius:28px;background:#fff;color:#1f1f1f;
          border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 18px rgba(0,0,0,.07);transition:box-shadow .15s}
   .typed:focus-within{box-shadow:0 1px 3px rgba(0,0,0,.1),0 6px 24px rgba(0,0,0,.13)}
-  .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:var(--brand-weight,400) 32px/1 var(--hand)} /* écrit « à la main », comme le logo */
+  .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:inherit;font-size:19px;line-height:1} /* police du texte */
   .typed input::placeholder{color:#707070}
   .typed .mic{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:none;color:#1f1f1f;cursor:pointer;
               transition:background .15s,box-shadow .09s linear}
@@ -495,6 +495,19 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <span style="top:83%;left:70%;--r:-4deg">Total : __ / 20</span>
   <span style="top:89%;left:14%;--r:3deg">joker !</span>
   <span style="top:5%;left:40%;--r:-6deg">années 80 ?</span>
+  <span style="top:7%;left:76%;--r:5deg">euhhh…</span>
+  <span style="top:21%;left:28%;--r:-4deg"><s>Beyoncé</s> Rihanna ?</span>
+  <span style="top:33%;left:46%;--r:3deg">je ne sais pas !!</span>
+  <span style="top:30%;left:88%;--r:-7deg">pfff</span>
+  <span style="top:42%;left:30%;--r:-2deg">4. <s>Queen</s> <s>ABBA</s> ???</span>
+  <span style="top:55%;left:24%;--r:4deg"><s>Elvis</s> Johnny</span>
+  <span style="top:62%;left:40%;--r:-3deg">euh… attends</span>
+  <span style="top:70%;left:78%;--r:5deg">5. <s>Coldplay</s> ?</span>
+  <span style="top:74%;left:52%;--r:-5deg"><s>Oasis</s> Blur</span>
+  <span style="top:77%;left:5%;--r:2deg">je sais pas…</span>
+  <span style="top:2%;left:62%;--r:2deg">→ le refrain !</span>
+  <span style="top:93%;left:46%;--r:-3deg">hmmm</span>
+  <span style="top:86%;left:30%;--r:4deg">6. <s>Sardou</s> ???</span>
 </div>
 
 <header>
