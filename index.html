@@ -483,6 +483,9 @@
         <div class="heard" id="heard"></div>
         <!-- téléphone : pause / lecture et « je passe », sous le micro -->
         <div class="mctl" id="mCtl">
+          <button class="mbtn" id="mHome" title="Retour à l'accueil (quitter la partie)" aria-label="Accueil">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.6a1 1 0 0 1-.7 1.7H19V20a1 1 0 0 1-1 1h-3.5v-5.5h-5V21H6a1 1 0 0 1-1-1v-7.4H4a1 1 0 0 1-.7-1.7z"/></svg>
+          </button>
           <button class="mbtn" id="mPlay" title="Pause / lecture" aria-label="Pause">
             <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h3.6v15H6.5zm7.4 0h3.6v15h-3.6z"/></svg>
             <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/></svg>
@@ -1408,9 +1411,13 @@ function silentWavUrl(){
 function ttsUnlock(){
   if (ear.ttsUnlocked || !('speechSynthesis' in window)) return;
   ear.ttsUnlocked = true;
-  // iPhone : une phrase muette ne « débloque » pas toujours la voix → une vraie phrase, au toucher de « Lancer la partie »
-  const loud = IOS && settings.voice;
-  try { const u = new SpeechSynthesisUtterance(loud ? 'C\'est parti !' : 'ok'); u.lang = 'fr-FR'; u.volume = loud ? 1 : 0; if (!loud) u.rate = 2; speechSynthesis.speak(u); elog('voix débloquée'); } catch {}
+  // phrase muette (volume 0) : elle débloque la voix sans rien faire entendre ; la voix ne parle que pour les réponses
+  try {
+    const u = new SpeechSynthesisUtterance('ok'); u.lang = 'fr-FR'; u.volume = 0; u.rate = 2;
+    // iPhone : si cette phrase muette a interrompu la musique qui démarrait, elle repart
+    u.onend = () => { if (IOS && player instanceof PreviewPlayer && player.track && player.a.paused && current && !userPaused && !voicePaused && !roundHold()) player.resume(); };
+    speechSynthesis.speak(u); elog('voix débloquée');
+  } catch {}
 }
 function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une action de l'utilisateur)
   if (REMOTE() || PREVIEW()) { // télécommande : pas de son silencieux ; extraits : la page joue déjà le son (sur téléphone, il couperait l'app Spotify)
@@ -3519,6 +3526,7 @@ $('#againBtn').onclick = async () => { initMediaKeys(); resetGame(); if (setting
 $('#otherPlBtn').onclick = showPicker;
 $('#playBtn').onclick = () => togglePlay();
 $('#mPlay').onclick = async () => { await togglePlay(); renderPlay(); };
+$('#mHome').onclick = () => $('#mQuit').onclick();
 $('#mPass').onclick = () => { initMediaKeys(); if (ear.ptt) pttCancel(); runCommand('pass'); };
 $('#nextBtn').onclick = () => { initMediaKeys(); next(); };
 $('#prevBtn').onclick = () => { initMediaKeys(); prev(); };
