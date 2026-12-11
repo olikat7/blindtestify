@@ -660,7 +660,7 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
         </div>
         <!-- un seul champ libre (titre, artiste… dans n'importe quel ordre) ; Entrée envoie ; le micro du champ sert à dicter -->
         <form class="typed" id="typedForm" autocomplete="off">
-          <input id="typedIn" type="text" placeholder="Écris ta réponse…" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
+          <input id="typedIn" type="text" placeholder="Ta réponse…" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
           <button type="button" class="mic" id="micBtn" title="Dicter ta réponse">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3 21 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
             <span id="micLabel">Dicter</span>
@@ -2049,7 +2049,7 @@ function renderAnswer(){
   }
   const mc = mic.classList;
   $('#typedIn').placeholder = mc.contains('talk') ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse de ta réponse…'
-    : mc.contains('busy') ? 'Micro en préparation…' : hf && ear.on && !PTT() ? 'Écris ou dis ta réponse…' : 'Écris ta réponse…';
+    : mc.contains('busy') ? 'Micro en préparation…' : 'Ta réponse…';
   // ✓ ou ✗ à droite de chaque champ à deviner, une fois la manche jugée
   for (const k of Object.keys(GUESS)) {
     const m = $('#mk-' + k), show = e.answered && keysOf(e).includes(k);
