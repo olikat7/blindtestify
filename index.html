@@ -135,13 +135,16 @@
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
   .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:#000;--ring:#1ed760;
-           --gap:6px;--rw:6px;--rv:16px}
+           --gap:4px;--rw:4px;--rv:4px} /* anneau fin, même trait que le cercle de l'analyse */
   /* l'anneau : collé au micro (2 px d'écart), il s'épaissit avec le volume, jusqu'à 10 px */
   /* même écart (4 px) que le rond qui tourne pendant l'analyse */
   /* anneau = pseudo-élément derrière le bouton : épaisseur = --rw + volume (--lvl de 0 à 1) × --rv ;
      il se vide depuis midi dans le sens horaire (--el : angle écoulé, de 0 à 360°) ; écart sombre entre bouton et anneau */
   .mic.ear{box-shadow:0 0 0 var(--gap) #141414}
   .mic.ear:hover{transform:none}
+  /* l'anneau se vide en continu : --el (angle écoulé) est animé entre deux mises à jour du chrono (toutes les 250 ms) */
+  @property --el{syntax:'<angle>';inherits:true;initial-value:0deg}
+  .mic.ear{transition:--el .26s linear}
   .mic.ear::before{content:'';position:absolute;inset:calc(-1 * (var(--gap) + var(--rw) + var(--lvl, 0) * var(--rv)));border-radius:50%;z-index:-1;
                    background:conic-gradient(transparent 0 var(--el, 0deg), var(--ring) var(--el, 0deg) 360deg);transition:inset .09s linear}
   .mic.ear.loud{--ring:#f59e0b}
@@ -159,7 +162,7 @@
   /* micro fermé pendant l'analyse (rond qui tourne) ou pendant l'annonce (grisé) */
   .mic.ear{position:relative}
   .mic.ear.busy,.mic.ear.hold{background:#2e2e2e;color:#cfcfcf;animation:none}
-  .mic.ear.busy::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:3px solid rgba(30,215,96,.18);
+  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(30,215,96,.18);
                        border-top-color:var(--accent);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes blink{50%{opacity:.25}}
@@ -283,7 +286,6 @@
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
     body.m-ask .answer{margin-top:0;gap:18px}
     body.m-ask .mic.ear{width:min(66vw,44vh);height:min(66vw,44vh)}
-    body.m-ask .mic.ear{--gap:8px;--rw:8px;--rv:18px}
     body.m-ask .heard{font-size:17px}
     body.m-show #micBtn{display:none}
     body.m-show .cover{width:min(210px,30vh)}
@@ -520,8 +522,9 @@
   <div class="set">
     <label>Musique jouée</label>
     <select id="sOutput" style="background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px;max-width:100%">
-      <option value="auto">Automatique : dans cette page sur ordinateur, dans l'app Spotify sur téléphone</option>
+      <option value="auto">Automatique : dans cette page sur ordinateur, extraits Deezer sur iPhone</option>
       <option value="page">Dans cette page (ordinateur seulement)</option>
+      <option value="preview">Extraits de 30 s joués par cette page (Deezer)</option>
       <option value="remote">Dans l'app Spotify (la page sert de télécommande)</option>
     </select>
     <div id="devRow" hidden style="margin-top:10px">
@@ -647,13 +650,18 @@ function micDenied(e){
 const audioCtxs = new Set();
 function newCtx(){ const c = new (window.AudioContext || window.webkitAudioContext)(); audioCtxs.add(c); c.resume?.().catch(() => {}); return c; }
 function ctxWake(){
-  if (IOS && REMOTE() && !ear.on && !ear.ptt) return; // iPhone télécommande : le son de la page reste en veille hors micro (sinon Spotify est coupé)
+  if (IOS && (REMOTE() || PREVIEW()) && !ear.on && !ear.ptt) return; // iPhone télécommande : le son de la page reste en veille hors micro (sinon Spotify est coupé)
   for (const c of audioCtxs) { if (c.state === 'closed') audioCtxs.delete(c); else if (c.state !== 'running') c.resume().catch(() => {}); } }
 for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev, ctxWake, true);
 // Où sort la musique : dans la page (lecteur Spotify intégré, ordinateur) ou dans l'app Spotify
 // (la page sert alors de télécommande : obligatoire sur téléphone, Spotify n'y joue pas dans une page)
-if (settings.output === 'preview') { settings.output = 'auto'; saveSettings(); } // ancien mode « extraits Deezer », retiré
-const REMOTE = () => settings.output === 'remote' || (settings.output !== 'page' && MOBILE);
+// iPhone : extraits de 30 s (Deezer) joués par la page, par défaut. Le son sort de Safari : plus d'app Spotify
+// à garder éveillée. Le micro n'est ouvert que le temps de ta réponse (« appuie pour répondre ») : iOS ne
+// passe le son en « mode appel » que pendant ce temps-là. (Une 1re version, micro ouvert en permanence, dégradait le son.)
+if (IOS && settings.outV !== 2) { if (settings.output === 'remote') settings.output = 'auto'; settings.outV = 2; saveSettings(); }
+const PREVIEW = () => settings.output === 'preview' || (settings.output === 'auto' && IOS);
+const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.output !== 'page' && MOBILE));
+const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
 const clientId = () => (LS.get('bt_client_id') || DEFAULT_CLIENT_ID).trim();
 const setView = v => { document.body.dataset.view = v; updateScore(); };
@@ -791,7 +799,8 @@ function readItems(items, offset, seen, out){
       uri: t.uri, name: t.name,
       artist: (t.artists || []).map(a => a.name).join(', '),
       album: t.album?.name || '', image: imgs[0]?.url || '', duration: t.duration_ms,
-      year: (t.album?.release_date || '').slice(0, 4), // année de sortie de l'album      pos: offset + i, // place dans la playlist (pour l'y remettre si le verdict est corrigé)
+      year: (t.album?.release_date || '').slice(0, 4), // année de sortie de l'album
+      isrc: t.external_ids?.isrc || '', // code du morceau, pour retrouver son extrait sur Deezer      pos: offset + i, // place dans la playlist (pour l'y remettre si le verdict est corrigé)
     });
   }
   return out;
@@ -1030,7 +1039,83 @@ function remoteAwake(){
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
 //   et il se referme dès la fin de la phrase pour que Spotify puisse rejouer.
-const PTT = () => IOS && player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType));
+const PTT = () => IOS && (player instanceof PreviewPlayer || (player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType))));
+
+/* ===================== Extraits Deezer (iPhone) =====================
+   Sur iPhone, Spotify ne joue pas dans une page web. La page joue donc elle-même l'extrait de 30 s du
+   même morceau, fourni gratuitement par Deezer (sans compte), en boucle jusqu'à la réponse. */
+const dzCache = new Map();
+function dzJsonp(path){
+  return new Promise((res, rej) => {
+    const cb = 'dz' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const end = () => { delete window[cb]; s.remove(); clearTimeout(t); };
+    const t = setTimeout(() => { end(); rej(new Error('Deezer ne répond pas')); }, 8000);
+    window[cb] = d => { end(); res(d); };
+    s.onerror = () => { end(); rej(new Error('Deezer injoignable')); };
+    s.src = 'https://api.deezer.com/' + path + (path.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
+    document.head.append(s);
+  });
+}
+// lien de l'extrait (valable environ 15 min) : par le code ISRC du morceau, sinon par recherche artiste + titre
+async function dzPreview(t){
+  const c = dzCache.get(t.uri);
+  if (c && c.exp > Date.now() / 1000 + 90) return c.url;
+  let url = null;
+  if (t.isrc) try { url = (await dzJsonp('track/isrc:' + encodeURIComponent(t.isrc))).preview || null; } catch {}
+  if (!url) {
+    const artist = t.artist.split(', ')[0], title = cleanTitle(t.name) || t.name;
+    const same = d => norm(d.artist?.name || '') === norm(artist) || norm(d.title || '').includes(norm(title));
+    for (const q of [`artist:"${artist}" track:"${title}"`, artist + ' ' + title]) {
+      try {
+        const list = ((await dzJsonp('search?limit=10&q=' + encodeURIComponent(q))).data || []).filter(d => d.preview);
+        const d = list.find(d => norm(d.artist?.name || '') === norm(artist) && norm(d.title || '').startsWith(norm(title))) || list.find(same);
+        if (d) { url = d.preview; break; }
+      } catch {}
+    }
+  }
+  if (url) dzCache.set(t.uri, { url, exp: +(/exp=(\d+)/.exec(url)?.[1] || (Date.now() / 1000 + 600)) });
+  return url;
+}
+class PreviewPlayer {
+  constructor(){
+    const a = this.a = new Audio();
+    a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', '');
+    this.noVolume = IOS; // l'iPhone ne laisse pas une page régler le volume
+    this.loading = false; this.track = null; this.retried = false;
+    const st = () => { if (this.track) onPlayerState(this.state()); };
+    for (const ev of ['play', 'playing', 'pause', 'seeked', 'loadedmetadata']) a.addEventListener(ev, st);
+    let last = 0; a.addEventListener('timeupdate', () => { if (performance.now() - last > 900) { last = performance.now(); st(); } });
+    a.addEventListener('error', async () => { // lien expiré : on en redemande un
+      if (!this.track || this.retried) return;
+      this.retried = true; dzCache.delete(this.track.uri);
+      const url = await dzPreview(this.track).catch(() => null);
+      if (url) { a.src = url; if (!userPaused && !voicePaused) a.play().catch(() => {}); }
+    });
+  }
+  state(){ const a = this.a; return { paused: a.paused, position: (a.currentTime || 0) * 1000, duration: (a.duration || 30) * 1000, loading: this.loading }; }
+  async load(t){
+    this.loading = true; this.track = t; this.retried = false;
+    onPlayerState({ paused: true, position: 0, duration: 30000, loading: true });
+    const url = await dzPreview(t).catch(() => null);
+    this.loading = false;
+    if (this.track !== t) return false;
+    if (!url) { this.track = null; return false; }
+    this.a.src = url; this.a.currentTime = 0;
+    return true;
+  }
+  async start(){ try { await this.a.play(); return true; } catch (e) { onPlayerState(this.state()); return e.name !== 'NotAllowedError'; } }
+  pause(){ this.a.pause(); return Promise.resolve(); }
+  resume(){ return this.track ? this.a.play().catch(() => {}) : Promise.resolve(); }
+  seek(ms){ const d = this.a.duration || 30, t = Math.max(0, ms) / 1000; try { this.a.currentTime = t < d ? t : 0; } catch {} return Promise.resolve(); } // « rejouer » : début de l'extrait
+  setVolume(v){ if (!this.noVolume) this.a.volume = Math.max(0, Math.min(1, v)); return Promise.resolve(); }
+  getCurrentState(){ return Promise.resolve(pState); }
+  // à appeler lors d'un geste (clic) : l'iPhone n'autorise ensuite la lecture que sur un élément déjà « débloqué »
+  activateElement(){
+    if (!this.unlocked) { this.unlocked = true; if (!this.track) { this.a.src = silentWavUrl(); this.a.play().then(() => { if (!this.track) this.a.pause(); }).catch(() => {}); } }
+    return Promise.resolve();
+  }
+  connect(){} disconnect(){ this.a.pause(); this.track = null; }
+}
 function onPlayerState(s){
   const was = pState && pState.paused;
   pState = s; pStateAt = performance.now(); renderPlay(); syncMediaSession();
@@ -1046,6 +1131,7 @@ function onPlayerState(s){
 
 function initPlayer(){
   if (!getTok() || player) return;
+  if (PREVIEW()) { player = new PreviewPlayer(); deviceId = 'extraits'; updateDot(); return; }
   if (REMOTE()) { player = new RemotePlayer(); player.connect(); remotePick(true); updateDot(); return; }
   if (!sdkReady) return;
   player = new Spotify.Player({
@@ -1067,7 +1153,8 @@ function initPlayer(){
 function updateDot(){
   const d = $('#devDot');
   d.className = 'dot' + (deviceId ? ' ok' : player ? ' wait' : '');
-  d.title = player instanceof RemotePlayer ? (deviceId ? 'Musique sur « ' + player.devName + ' »' : 'Aucun appareil Spotify : ouvre l\'app Spotify')
+  d.title = player instanceof PreviewPlayer ? 'Extraits de 30 s (Deezer) joués par cette page'
+    : player instanceof RemotePlayer ? (deviceId ? 'Musique sur « ' + player.devName + ' »' : 'Aucun appareil Spotify : ouvre l\'app Spotify')
     : deviceId ? 'Lecteur prêt' : player ? 'Connexion du lecteur…' : 'Lecteur non connecté';
 }
 // Réglages : liste des appareils Spotify (mode télécommande)
@@ -1111,7 +1198,7 @@ function ttsUnlock(){
   ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
 }
 function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une action de l'utilisateur)
-  if (REMOTE()) { // télécommande : pas de son silencieux (sur téléphone, il couperait l'app Spotify)
+  if (REMOTE() || PREVIEW()) { // télécommande : pas de son silencieux ; extraits : la page joue déjà le son (sur téléphone, il couperait l'app Spotify)
     // iPhone : la voix est débloquée à l'appui sur le micro (Spotify est alors coupé de toute façon) ;
     // la débloquer ici, au lancement, coupait la musique que tu venais de lancer dans Spotify
     if (!IOS) ttsUnlock();
@@ -1190,7 +1277,7 @@ function cycleRepeat(){
 }
 // Spotify rejoue lui-même le morceau en cours quand la répétition d'un titre est active
 function applyRepeat(){
-  if (!deviceId || !getTok()) return;
+  if (!deviceId || !getTok() || player instanceof PreviewPlayer) return; // extraits : toujours en boucle
   const state = settings.repeat === 'one' ? 'track' : 'off';
   api(`/me/player/repeat?state=${state}&device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT' }).catch(() => {});
 }
@@ -1363,7 +1450,18 @@ async function playEntry(entry){
   else if (ear.on) earRelaunch(); // réécoute dans la langue du nouveau morceau
   else if (settings.handsFree && !ear.userOff) earStart(); // quelle que soit la façon dont le morceau a été lancé
   const req = () => { remotePlayAt = Date.now(); return api(`/me/player/play?device_id=${encodeURIComponent(deviceId)}`, { method: 'PUT', body: { uris: [entry.track.uri], position_ms: entry.pos } }); };
-  try { await req(); }
+  if (player instanceof PreviewPlayer) { // extraits Deezer : morceau sans extrait = on en tire un autre
+    if (!(await player.load(entry.track))) {
+      if (current !== entry) return;
+      elog('pas d\'extrait Deezer pour « ' + entry.track.name + ' » : morceau suivant', 'err');
+      if (entry === history_[history_.length - 1] && (playEntry.skips = (playEntry.skips || 0) + 1) <= 8) { history_.pop(); hIdx = history_.length - 1; return next(); }
+      playEntry.skips = 0; toast('Pas d\'extrait trouvé pour ce morceau sur Deezer.', true); return;
+    }
+    playEntry.skips = 0;
+    if (current !== entry) return;
+    if (!(await player.start())) toast('Appuie sur lecture ▶ pour lancer la musique.', true);
+  }
+  else try { await req(); }
   catch (e) {
     if (REMOTE_GONE(e) && player instanceof RemotePlayer) { // l'app Spotify ne répond plus : plusieurs essais
       if (!(await remoteRetry(req))) remoteAsleep(req);
@@ -1617,7 +1715,7 @@ function say(parts){
     if (!settings.voice || !('speechSynthesis' in window) || !parts.length) return resolve();
     // iPhone qui joue la musique dans l'app Spotify : PAS d'annonce vocale. Sur iPhone, la voix de la page coupe
     // l'app Spotify, qui s'endort ensuite en arrière-plan et ne joue plus le morceau suivant. Verdict à l'écran.
-    if (IOS && REMOTE()) return resolve();
+    if (IOS && (REMOTE() || PREVIEW())) return resolve();
     speechSynthesis.cancel();
     ear.speaking = true; // l'écoute continue : « tais-toi », « stop », « next » coupent l'annonce
     // télécommande : Spotify est mis en pause pendant l'annonce (le téléphone ne mélange pas bien les deux sons)
@@ -1724,7 +1822,7 @@ async function afterRound(e, why){
     // le micro reste fermé jusqu'au morceau suivant (il rouvre quand la musique démarre)
     // iPhone en télécommande : pas d'annonce vocale → la réponse reste affichée 5 s (la musique continue,
     // donc Spotify ne s'endort pas) ; autre télécommande : enchaînement rapide après l'annonce
-    const wait = player instanceof RemotePlayer ? (IOS ? 5000 : 400) : 1500;
+    const wait = IOS && (player instanceof RemotePlayer || player instanceof PreviewPlayer) ? 5000 : player instanceof RemotePlayer ? 400 : 1500;
     autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
 }
@@ -3066,7 +3164,7 @@ function readSettings(){
   settings.speechLang = $('#sLang').value;
   settings.voice = $('#sVoice').checked; settings.autoNext = $('#sAuto').checked; settings.showLog = $('#sLog').checked;
   const out = $('#sOutput').value;
-  if (out !== (settings.output || 'auto')) { const was = REMOTE(); settings.output = out; if (REMOTE() !== was) switchOutput(); }
+  if (out !== (settings.output || 'auto')) { const was = outMode(); settings.output = out; if (outMode() !== was) switchOutput(); }
   const eng = $('#sEngine').value, mdl = $('#sModel').value;
   if (eng !== settings.engine || mdl !== settings.whisperModel) {
     const modelChanged = mdl !== settings.whisperModel;
