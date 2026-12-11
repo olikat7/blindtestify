@@ -26,9 +26,6 @@
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
     --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
-    /* feuille de brouillon : petits carreaux bleutés + marge rouge (comme une copie de blind test) */
-    --rule:color-mix(in srgb, #3b6fd8 13%, transparent);
-    --margin:color-mix(in srgb, #e5484d 38%, transparent);
     --hand:var(--brand-font,'Nanum Pen Script',cursive);
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
@@ -41,10 +38,7 @@
   .paper .c{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid currentColor;border-radius:50%}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
-  body{background-color:var(--bg);color:var(--text);
-       background-image:linear-gradient(90deg, transparent 52px, var(--margin) 52px, var(--margin) 54px, transparent 54px),
-         linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
-       background-size:100% 100%, 20px 20px, 20px 20px;font:15px/1.45 var(--text-font, system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  body{background:var(--bg);color:var(--text);font:15px/1.45 var(--text-font, system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
@@ -195,61 +189,39 @@
   .val.masked, .cover.masked{cursor:pointer}
   .val:not(.masked){cursor:default}
 
-  /* ---------- réponse au micro ---------- */
-  /* rangée du micro, sous la pochette et les infos ; isolation : l'anneau (derrière le bouton) reste visible */
-  .answer{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:-16px;isolation:isolate;text-align:center}
+  /* ---------- réponse : grand décompte + champ (écrire, ou dicter avec le micro du champ) ---------- */
+  .answer{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:-14px;text-align:center}
   #meta[hidden] + .answer{display:none}
-  .mic{display:flex;align-items:center;gap:10px;background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:12px 24px;font-weight:700;flex:none;transition:transform .1s}
-  .mic:hover{transform:scale(1.04);background:var(--accent2)}
-  .mic:disabled{background:var(--mute);color:var(--mute-fg);cursor:default;transform:none}
-  .mic.on{background:var(--danger);color:#fff;animation:pulse 1.1s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent)}70%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
-  .heard{color:var(--muted);font-style:italic;min-width:0}
-  .heard:empty{display:none} /* rien d'entendu : pas d'espace vide entre le micro et le champ écrit */
-  /* réponse écrite (PC et téléphone) : un seul champ libre sous le micro ; 16 px au moins, sinon l'iPhone zoome sur le champ */
-  .typed{display:flex;align-items:stretch;width:min(360px,84vw);margin-top:16px;border:1.5px solid var(--text);border-radius:2px;background:var(--bg)}
-  .typed:focus-within{box-shadow:0 0 0 3px color-mix(in srgb, var(--text) 12%, transparent)}
-  .typed input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
-  .typed input::placeholder{color:var(--muted)}
-  .typed button{flex:none;width:46px;border:0;border-left:1.5px solid var(--text);border-radius:0;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer;padding:0}
-  .typed button svg{width:20px;height:20px}
-  .typed:has(input:placeholder-shown) button{background:transparent;color:var(--muted)}
-  .heard.ignored{color:var(--muted)}
-  /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
-  /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
-  .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:var(--on-accent);--ring:var(--accent);
-           --gap:4px;--rw:4px;--rv:4px} /* anneau fin, même trait que le cercle de l'analyse */
-  /* l'anneau : collé au micro (2 px d'écart), il s'épaissit avec le volume, jusqu'à 10 px */
-  /* même écart (4 px) que le rond qui tourne pendant l'analyse */
-  /* anneau = pseudo-élément derrière le bouton : épaisseur = --rw + volume (--lvl de 0 à 1) × --rv ;
-     il se vide depuis midi dans le sens horaire (--el : angle écoulé, de 0 à 360°) ; écart sombre entre bouton et anneau */
-  .mic.ear{box-shadow:0 0 0 var(--gap) var(--bg)}
-  .mic.ear:hover{transform:none}
-  /* l'anneau se vide en continu : --el (angle écoulé) est animé entre deux mises à jour du chrono (toutes les 250 ms) */
-  @property --el{syntax:'<angle>';inherits:true;initial-value:0deg}
-  .mic.ear{transition:--el .26s linear}
-  .mic.ear::before{content:'';position:absolute;inset:calc(-1 * (var(--gap) + var(--rw) + var(--lvl, 0) * var(--rv)));border-radius:50%;z-index:-1;
-                   background:conic-gradient(transparent 0 var(--el, 0deg), var(--ring) var(--el, 0deg) 360deg);transition:inset .09s linear}
-  .mic.ear.loud{--ring:var(--warn)}
-  .mic.ear.off,.mic.ear.hold{--ring:color-mix(in srgb, var(--mute-fg) 45%, var(--mute))}
-  .mic.ear.busy{box-shadow:none}
-  .mic.ear.busy::before{display:none}
-  .mic.ear.talk::before{background:var(--ring)} /* pendant que tu parles : anneau complet, il suit le volume de ta voix */
-  /* iPhone, « appuyer pour répondre » : rouge et pulsant pendant que le micro écoute */
-  .mic.ear.talk{background:var(--danger);color:#fff;--ring:var(--danger);--rv:14px}
-  .mic.ear svg{width:40%;height:40%}
-  .mic.ear #micLabel{display:none}
-  .mic.ear .slash{display:none}
-  .mic.ear.off{background:var(--mute);color:var(--mute-fg);animation:none}
-  .mic.ear.off:hover{background:color-mix(in srgb, var(--mute) 85%, var(--text))}
-  .mic.ear.off .slash{display:inline}
-  /* micro fermé pendant l'analyse (rond qui tourne) ou pendant l'annonce (grisé) */
-  .mic.ear{position:relative}
-  .mic.ear.busy,.mic.ear.hold{background:var(--mute);color:var(--mute-fg);animation:none}
-  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid color-mix(in srgb, var(--accent) 22%, transparent);
-                       border-top-color:var(--accent);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes blink{50%{opacity:.25}}
+  /* décompte, comme sur Deezer : un grand cercle qui se vide (sens horaire), les secondes restantes au centre */
+  .cd{--cd:min(150px,17vh);position:relative;width:var(--cd);height:var(--cd);display:grid;place-items:center;flex:none}
+  .cd svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .cd circle{fill:none;stroke-width:9}
+  .cd .cd-bg{stroke:var(--track)}
+  .cd .cd-fg{stroke:var(--text);stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .26s linear}
+  .cd b{font-size:calc(var(--cd) * .38);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .cd.low .cd-fg{stroke:var(--danger)} .cd.low b{color:var(--danger)} /* 5 dernières secondes */
+  .heard{color:var(--muted);font-style:italic;min-width:0}
+  .heard:empty{display:none}
+  .heard.ignored{color:var(--muted)}
+  /* champ de réponse, façon barre de recherche : tout blanc ; Entrée envoie ; micro à droite pour dicter
+     (16 px au moins pour le texte, sinon l'iPhone zoome sur le champ) */
+  .typed{display:flex;align-items:center;gap:4px;width:min(520px,92%);height:56px;padding:0 6px 0 22px;border-radius:28px;background:#fff;color:#1f1f1f;
+         border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 18px rgba(0,0,0,.07);transition:box-shadow .15s}
+  .typed:focus-within{box-shadow:0 1px 3px rgba(0,0,0,.1),0 6px 24px rgba(0,0,0,.13)}
+  .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:inherit;font-size:17px}
+  .typed input::placeholder{color:#707070}
+  .typed .mic{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:none;color:#1f1f1f;cursor:pointer;
+              transition:background .15s,box-shadow .09s linear}
+  .typed .mic:hover{background:rgba(0,0,0,.06)}
+  .typed .mic svg{width:22px;height:22px}
+  .typed .mic #micLabel, .typed .mic .slash{display:none}
+  .typed .mic.off{color:#8a8a8a} .typed .mic.off .slash{display:inline} /* écoute permanente coupée : micro barré */
+  .typed .mic.hold, .typed .mic:disabled{color:#b8b8b8;background:none;cursor:default}
+  /* il t'écoute : rouge ; le halo suit le volume de ta voix (--lvl de 0 à 1) */
+  .typed .mic.talk{background:var(--danger);color:#fff;box-shadow:0 0 0 calc(3px + var(--lvl, 0) * 10px) color-mix(in srgb, var(--danger) 25%, transparent)}
+  .typed .mic.busy::after{content:'';position:absolute;inset:1px;border-radius:50%;border:2.5px solid rgba(0,0,0,.12);border-top-color:#1f1f1f;animation:spin .8s linear infinite}
   .meter{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:12px;max-width:260px}
   .meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
   .meter i.hot{background:var(--warn)}
@@ -362,23 +334,19 @@
     .val.artist{font-size:18px}
     .val.album,.val.year{font-size:15px}
     .mark{width:22px;height:22px;font-size:13px;margin:-3px 0 0 8px}
-    .answer{margin-top:4px;gap:8px}
-    .mic.ear{width:96px;height:96px}
+    .answer{margin-top:4px;gap:12px}
+    .cd{--cd:110px}
     .heard{font-size:14px}
     /* écran de jeu en deux temps (téléphone) :
        pendant le morceau → seulement le micro, en très grand ; réponse dévoilée → seulement les infos */
     body.m-ask .cover, body.m-ask .meta > .label, body.m-ask .meta > .vrow{display:none}
     body.m-ask #vGame{height:100%}
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
-    body.m-ask .answer{margin-top:0;gap:18px}
-    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh);width:min(70vw,44dvh);height:min(70vw,44dvh);--gap:7px;--rw:7px;--rv:7px}
-    /* le micro est ~1,75× plus grand que sur PC : cercle 1,75× plus épais, pour le même aspect */
-    body.m-ask .mic.ear.talk{--rv:24px}
-    body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
+    body.m-ask .answer{margin-top:0;gap:28px}
+    body.m-ask .cd{--cd:min(62vw,40dvh)} /* téléphone : le décompte prend la place du gros micro */
     body.m-ask .heard{font-size:17px}
     /* champ de réponse écrite, sous le micro (16 px au moins : sinon l'iPhone zoome sur le champ) */
-    body.m-ask .typed{width:min(320px,82vw);margin-top:22px}
-    body.m-show #micBtn{display:none}
+    body.m-ask .typed{width:min(380px,90vw)}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
     /* écran de réponse : la pochette prend toute la hauteur libre au-dessus des infos (au plus 300 px),
@@ -662,21 +630,21 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
         <div class="loudwarn" id="loudWarn" hidden>La musique est trop forte : le micro l'entend. Baisse le volume (ou utilise un casque).</div>
         <div class="hint" id="hint"></div>
       </div>
-      <!-- micro sous la pochette et les infos ; l'anneau autour suit le volume capté et se vide
-           dans le sens des aiguilles d'une montre avec le temps restant -->
+      <!-- sous la pochette et les infos : le temps restant (grand cercle), puis le champ de réponse -->
       <div class="answer">
-        <button class="mic" id="micBtn" title="Donner ta réponse au micro (Entrée)">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3 21 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-          <span id="micLabel">Répondre</span>
-        </button>
-        <div class="heard" id="heard"></div>
-        <!-- téléphone : à défaut du micro, la réponse écrite (un seul champ libre : titre, artiste… dans n'importe quel ordre) -->
+        <div class="cd" id="cdRing" role="timer" aria-label="Secondes restantes">
+          <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="cd-bg" cx="60" cy="60" r="54"/><circle class="cd-fg" id="cdArc" cx="60" cy="60" r="54" pathLength="100"/></svg>
+          <b id="cdNum"></b>
+        </div>
+        <!-- un seul champ libre (titre, artiste… dans n'importe quel ordre) ; Entrée envoie ; le micro du champ sert à dicter -->
         <form class="typed" id="typedForm" autocomplete="off">
-          <input id="typedIn" type="text" placeholder="…ou écris ta réponse" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
-          <button type="submit" id="typedGo" aria-label="Valider la réponse">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+          <input id="typedIn" type="text" placeholder="Écris ta réponse…" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Ta réponse">
+          <button type="button" class="mic" id="micBtn" title="Dicter ta réponse">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3 21 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <span id="micLabel">Dicter</span>
           </button>
         </form>
+        <div class="heard" id="heard"></div>
         <div class="mscore" id="mScore" hidden>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3.5a.5.5 0 0 1 .5.5V8a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 15.9V19h3.5v2h-9v-2H11v-3.1a5 5 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5.5a.5.5 0 0 1 .5-.5H7zm0 4H5v1a2.5 2.5 0 0 0 2 2.45zm10 0v3.45A2.5 2.5 0 0 0 19 8V7z"/></svg>
           <b id="mScorePct">—</b>
@@ -786,7 +754,7 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   </div>
   <div class="set">
     <label class="chk"><input type="checkbox" id="sShuffle"> Morceaux dans un ordre aléatoire (sinon : l'ordre de la playlist)</label>
-    <label class="chk"><input type="checkbox" id="sHands"> Mains libres : le micro écoute en permanence</label>
+    <label class="chk"><input type="checkbox" id="sHands"> Écoute permanente : le micro écoute tout le temps (sinon, appuie sur le micro du champ pour dicter)</label>
     <label class="chk"><input type="checkbox" id="sVoice"> Annonces vocales (correct / incorrect…)</label>
     <button class="btn ghost" id="voiceTest" style="margin:4px 0 6px;padding:6px 14px;font-size:13px">Tester la voix</button>
     <label style="margin-top:6px">Volume de la voix</label>
@@ -905,11 +873,13 @@ const DEFAULT_CLIENT_ID = '5a11791905b6408f8cd16a76de7dd58c';
 // playlist-modify-* : pour retirer de la playlist les morceaux trouvés (option, désactivée par défaut)
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
 
-const settings = Object.assign({ minPct: 20, maxPct: 50, revealSec: 30, volume: 0.7, rounds: 20, unlimited: true, speechLang: 'auto', handsFree: true, voice: true, autoNext: true, engine: 'hybrid', whisperModel: 'base', voiceVol: 0.35, showLog: false, shuffle: true, repeat: 'off',
+const settings = Object.assign({ minPct: 20, maxPct: 50, revealSec: 30, volume: 0.7, rounds: 20, unlimited: true, speechLang: 'auto', handsFree: false, voice: true, autoNext: true, engine: 'hybrid', whisperModel: 'base', voiceVol: 0.35, showLog: false, shuffle: true, repeat: 'off',
   guess: { title: true, artist: true, album: false, year: false },
   prune: false }, // retirer des playlists « Review » les morceaux trouvés (titre + artiste) : désactivé par défaut
   (() => { try { return JSON.parse(LS.get('bt_settings') || '{}'); } catch { return {}; } })());
 // Whisper seul transcrit les paroles des chansons : passage au mode hybride (Chrome repère ta voix, Whisper transcrit)
+// écoute permanente : désormais une option à activer (une seule fois : le choix fait ensuite dans les Réglages est gardé)
+if (!settings.handsV) { settings.handsFree = false; settings.handsV = 1; LS.set('bt_settings', JSON.stringify(settings)); }
 if (settings.engineV !== 3) { settings.engine = 'hybrid'; settings.engineV = 3; LS.set('bt_settings', JSON.stringify(settings)); }
 // 30 s pour répondre au lieu de 20 (une seule fois : un autre choix fait ensuite dans les Réglages est gardé)
 if (!settings.revealV) { if (settings.revealSec === 20) settings.revealSec = 30; settings.revealV = 1; LS.set('bt_settings', JSON.stringify(settings)); }
@@ -2014,7 +1984,10 @@ function renderAnswer(){
   const e = current; if (!e) return;
   const mic = $('#micBtn');
   const hf = settings.handsFree;
-  if (($('#typedForm').hidden = e.answered || allRevealed())) $('#typedIn').value = ''; // réponse écrite : seulement tant que le morceau est à deviner
+  const open = !e.answered && !allRevealed(); // le morceau est encore à deviner
+  if (($('#typedForm').hidden = !open)) $('#typedIn').value = '';
+  $('#cdRing').hidden = !open || !settings.revealSec; // pas de limite de temps : pas de décompte
+  renderCountdown();
   $('#hint').hidden = true; // plus de texte d'aide sous le micro
   $('#meter').hidden = true; // remplacée par le cercle autour du micro
   $('#earLog').hidden = !(hf && settings.showLog && earLines.length);
@@ -2050,6 +2023,9 @@ function renderAnswer(){
   $('#micLabel').textContent = listening ? 'J\'écoute… (Entrée pour valider)' : e.answered ? 'Réponse donnée' : allRevealed() ? 'Trop tard' : 'Répondre';
   if (!listening) $('#heard').textContent = e.heard ? '« ' + e.heard + ' »' : '';
   }
+  const mc = mic.classList;
+  $('#typedIn').placeholder = mc.contains('talk') ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse de ta réponse…'
+    : mc.contains('busy') ? 'Micro en préparation…' : hf && ear.on && !PTT() ? 'Écris ou dis ta réponse…' : 'Écris ta réponse…';
   // ✓ ou ✗ à droite de chaque champ à deviner, une fois la manche jugée
   for (const k of Object.keys(GUESS)) {
     const m = $('#mk-' + k), show = e.answered && keysOf(e).includes(k);
@@ -3637,10 +3613,13 @@ function fuzzyContains(said, target){
 }
 
 function renderCountdown(){
-  // anneau autour du micro : il se vide dans le sens horaire au fil du temps (plein si pas de limite de temps)
+  // grand cercle : il se vide dans le sens horaire au fil du temps ; les secondes restantes au centre
   const total = settings.revealSec * 1000;
   const left = !current || !total ? 1 : allRevealed() ? 0 : Math.max(0, Math.min(1, remaining / total));
-  $('#micBtn').style.setProperty('--el', ((1 - left) * 360).toFixed(1) + 'deg');
+  $('#cdArc').style.strokeDashoffset = ((1 - left) * 100).toFixed(2);
+  const sec = total ? Math.ceil(left * total / 1000) : 0;
+  $('#cdNum').textContent = total ? sec : '';
+  $('#cdRing').classList.toggle('low', !!total && sec <= 5);
 }
 
 function renderPlay(){
