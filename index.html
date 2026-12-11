@@ -219,13 +219,13 @@
   .typed:focus-within{box-shadow:0 1px 3px rgba(0,0,0,.1),0 6px 24px rgba(0,0,0,.13)}
   .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:inherit;font-size:19px;line-height:1} /* police du texte */
   .typed input::placeholder{color:#707070}
-  .typed .mic{position:relative;flex:none;width:50px;height:50px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer; /* bouton plein : on voit qu'on peut cliquer pour parler */
+  .typed .mic{position:relative;flex:none;width:50px;height:50px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:none;color:#1f1f1f;cursor:pointer; /* grande icône noire sur le blanc du champ */
               transition:background .15s,box-shadow .09s linear}
-  .typed .mic:hover{background:color-mix(in srgb, var(--accent) 82%, #fff)}
-  .typed .mic svg{width:28px;height:28px}
+  .typed .mic:hover{background:rgba(0,0,0,.07)}
+  .typed .mic svg{width:30px;height:30px}
   .typed .mic #micLabel, .typed .mic .slash{display:none}
-  .typed .mic.off{background:#e6e6e6;color:#6a6a6a} .typed .mic.off .slash{display:inline} /* écoute permanente coupée : micro barré */
-  .typed .mic.hold, .typed .mic:disabled{color:#b8b8b8;background:#efefef;cursor:default}
+  .typed .mic.off{color:#8a8a8a} .typed .mic.off .slash{display:inline} /* écoute permanente coupée : micro barré */
+  .typed .mic.hold, .typed .mic:disabled{color:#b8b8b8;background:none;cursor:default}
   /* il t'écoute : rouge ; le halo suit le volume de ta voix (--lvl de 0 à 1) */
   .typed .mic.talk{background:var(--danger);color:#fff;box-shadow:0 0 0 calc(3px + var(--lvl, 0) * 10px) color-mix(in srgb, var(--danger) 25%, transparent)}
   .typed .mic.busy::after{content:'';position:absolute;inset:1px;border-radius:50%;border:3px solid rgba(0,0,0,.12);border-top-color:#1f1f1f;animation:spin .8s linear infinite}
