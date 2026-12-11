@@ -11,7 +11,7 @@
 <style>
   :root{
     --bg:#121212; --panel:#181818; --panel2:#282828; --line:#333333;
-    --text:#ffffff; --muted:#b3b3b3; --accent:#1ed760; --accent2:#3be477; --danger:#f15e6c;
+    --text:#ffffff; --muted:#b3b3b3; --accent:#8cf037; --accent2:#a6f562; --danger:#f15e6c;
     --radius:10px;
   }
   *{box-sizing:border-box}
@@ -31,7 +31,7 @@
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:50%}
   body.playing .brand svg{animation:beat 1.2s ease-out infinite} /* pendant la lecture : un halo bat au rythme */
-  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(30,215,96,.55)}100%{box-shadow:0 0 0 9px rgba(30,215,96,0)}}
+  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(140,240,55,.55)}100%{box-shadow:0 0 0 9px rgba(140,240,55,0)}}
   @media (prefers-reduced-motion:reduce){.brand svg{animation:none}}
   header .spacer{flex:1}
   .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;display:flex;align-items:center;gap:8px;max-width:340px}
@@ -48,7 +48,7 @@
   .menu button:active,.menu button:hover{background:#ffffff14}
   .iconbtn:hover{color:var(--text);background:var(--panel2)}
   .dot{width:8px;height:8px;border-radius:50%;background:#666}
-  .dot.ok{background:#4ade80}.dot.wait{background:#facc15}
+  .dot.ok{background:#8cf037}.dot.wait{background:#facc15}
 
   main{overflow:auto;position:relative}
   .view{display:none;min-height:100%}
@@ -153,7 +153,7 @@
   .heard.ignored{color:#666}
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
-  .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:#000;--ring:#1ed760;
+  .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:#000;--ring:#8cf037;
            --gap:4px;--rw:4px;--rv:4px} /* anneau fin, même trait que le cercle de l'analyse */
   /* l'anneau : collé au micro (2 px d'écart), il s'épaissit avec le volume, jusqu'à 10 px */
   /* même écart (4 px) que le rond qui tourne pendant l'analyse */
@@ -182,7 +182,7 @@
   /* micro fermé pendant l'analyse (rond qui tourne) ou pendant l'annonce (grisé) */
   .mic.ear{position:relative}
   .mic.ear.busy,.mic.ear.hold{background:#2e2e2e;color:#cfcfcf;animation:none}
-  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(30,215,96,.18);
+  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(140,240,55,.18);
                        border-top-color:var(--accent);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes blink{50%{opacity:.25}}
@@ -343,7 +343,7 @@
     <!-- logo : un point d'interrogation qui forme aussi une oreille, dans le style des traits Spotify
          (bouts arrondis, trait qui s'affine) : contour épais, pli intérieur un cran plus fin, point rond -->
     <svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="31" fill="#1ed760"/>
+      <circle cx="32" cy="32" r="31" fill="#8cf037"/>
       <path fill="#191414" d="M23.09 24.22L23.15 22.90L23.33 21.82L23.64 20.76L24.09 19.75L24.65 18.79L25.34 17.91L26.12 17.12L27.00 16.43L27.96 15.85L28.99 15.40L30.07 15.07L31.18 14.88L32.31 14.82L33.44 14.91L34.56 15.13L35.64 15.50L36.67 15.99L37.64 16.61L38.52 17.34L39.31 18.18L39.99 19.11L40.55 20.12L40.99 21.20L41.29 22.32L41.45 23.48L41.46 24.64L41.34 25.81L41.06 26.95L40.65 28.06L40.11 29.10L39.44 30.08L38.65 30.96L37.73 31.76L36.60 32.57L35.33 33.45L33.99 34.42L32.57 35.57L31.16 37.13L30.09 39.20L29.74 41.14A2.70 2.70 0 0 0 35.06 42.06L35.24 40.98L35.62 40.34L36.32 39.65L37.32 38.89L38.51 38.09L39.79 37.25L41.20 36.31L42.64 35.12L43.94 33.74L45.07 32.21L46.00 30.55L46.71 28.79L47.21 26.94L47.48 25.05L47.51 23.14L47.31 21.23L46.87 19.36L46.21 17.56L45.33 15.85L44.24 14.25L42.96 12.80L41.51 11.52L39.91 10.43L38.19 9.54L36.37 8.87L34.47 8.42L32.54 8.21L30.58 8.24L28.65 8.52L26.76 9.02L24.95 9.76L23.24 10.72L21.65 11.88L20.22 13.23L18.97 14.75L17.91 16.41L17.06 18.20L16.43 20.08L16.05 22.02L15.91 23.78A3.60 3.60 0 0 0 23.09 24.22Z"/>
       <path fill="#191414" d="M38.55 26.91L38.86 26.05L39.09 25.00L39.15 23.93L39.06 22.86L38.81 21.82L38.40 20.83L37.86 19.92L37.18 19.10L36.40 18.39L35.51 17.81L34.55 17.37L33.54 17.07L32.50 16.93L31.45 16.95L30.42 17.13L29.43 17.45L28.50 17.92L27.65 18.53L26.90 19.25L26.27 20.07L25.78 20.98L25.42 21.94L25.21 22.95L25.16 24.02L25.34 25.20L25.84 26.30L26.50 27.16L27.16 27.81L27.77 28.33L28.30 28.78L28.72 29.17L28.97 29.48L29.08 29.70L29.10 29.94L29.06 30.23L28.95 30.46L28.76 30.66L28.47 30.83L28.07 30.95L27.47 31.01A1.60 1.60 0 0 0 27.73 34.19L28.63 34.13L29.67 33.86L30.70 33.32L31.58 32.48L32.20 31.41L32.47 30.23L32.42 28.98L31.98 27.81L31.35 26.91L30.71 26.24L30.11 25.69L29.60 25.22L29.21 24.81L28.96 24.47L28.85 24.20L28.84 23.90L28.89 23.48L29.00 23.02L29.18 22.59L29.43 22.19L29.73 21.84L30.07 21.53L30.46 21.28L30.88 21.10L31.31 20.98L31.76 20.92L32.21 20.93L32.65 21.01L33.08 21.16L33.47 21.36L33.83 21.62L34.14 21.93L34.40 22.28L34.60 22.67L34.75 23.07L34.83 23.50L34.84 23.92L34.80 24.35L34.69 24.76L34.45 25.29A2.20 2.20 0 0 0 38.55 26.91Z"/>
       <circle cx="32.3" cy="50.8" r="4.1" fill="#191414"/>
@@ -568,7 +568,7 @@
     <label class="chk"><input type="checkbox" id="sVoice"> Annonces vocales (correct / incorrect…)</label>
     <button class="btn ghost" id="voiceTest" style="margin:4px 0 6px;padding:6px 14px;font-size:13px">Tester la voix</button>
     <label style="margin-top:6px">Volume de la voix</label>
-    <input type="range" id="sVoiceVol" min="0.05" max="1" step="0.05" style="width:100%;accent-color:var(--green)">
+    <input type="range" id="sVoiceVol" min="0.05" max="1" step="0.05" style="width:100%;accent-color:var(--accent)">
     <label class="chk"><input type="checkbox" id="sAuto"> Passer automatiquement au morceau suivant</label>
     <label class="chk"><input type="checkbox" id="sLog"> Afficher ce que le micro a compris (phrase et journal)</label>
   </div>
