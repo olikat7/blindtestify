@@ -6,12 +6,12 @@
 <title>Shut up &amp; guess!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Square+Peg&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat&family=Sansita:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <style>
   /* couleurs : 3 de base (fond, texte, boutons) ; tout le reste en découle (le nuancier change les 3 en direct) */
   :root{
-    --bg:#faf7f0; --text:#222222; --accent:#000000;
+    --bg:#fefcf6; --text:#222222; --accent:#000000;
     --on-accent:#ffffff; /* icône / texte sur les boutons : noir ou blanc selon la couleur des boutons (calculé par le nuancier) */
     --danger:#e5484d; --warn:#f59e0b;
     /* dérivées : suivent les 3 couleurs ci-dessus */
@@ -26,20 +26,21 @@
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
     --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
-    --hand:var(--brand-font,'Square Peg',cursive);
+    --hand:var(--brand-font,'Caveat',cursive);
+    --tfont:var(--text-font,'Sansita',sans-serif); /* police du texte (Sansita par défaut) */
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
   }
   *{box-sizing:border-box}
   /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
-  .paper, .brand, .swprev, .cd b, .card h1, .picker h2, .endbox h2, .welcome h2, .gtitle{font-size-adjust:none}
+  .paper, .brand, .swprev, .cd b, .card h1, .picker h2, .endbox h2{font-size-adjust:none}
   .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
   .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
   .paper s{text-decoration-thickness:2px}
   .paper .c{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid currentColor;border-radius:50%}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
-  body{background:var(--bg);color:var(--text);font:15px/1.45 var(--text-font, var(--hand));font-size-adjust:ex-height .5;
+  body{background:var(--bg);color:var(--text);font:15px/1.45 var(--tfont);font-size-adjust:ex-height .5;
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
@@ -47,9 +48,9 @@
   a{color:var(--accent-text)}
 
   /* ---------- header ---------- */
-  header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:transparent}
-  /* police du titre par défaut : Square Peg, taille × 0,85 */
-  .brand{font-family:var(--brand-font,'Square Peg',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
+  header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:1} /* opaque : les notes du fond n'apparaissent pas dans la barre du haut */
+  /* police du titre par défaut : Caveat, taille × 0,85 */
+  .brand{font-family:var(--brand-font,'Caveat',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:50%}
   #logoSvg .lg-bg{fill:var(--text)}
@@ -271,7 +272,7 @@
   .stats li b{color:var(--text)}
   .wimg{width:min(220px,26vh);aspect-ratio:1;margin:0 auto 18px;border-radius:8px;background:var(--panel2) center/cover no-repeat;
         box-shadow:0 10px 32px var(--shadow)}
-  .welcome h2{color:var(--text);font:var(--brand-weight,400) 42px/1.1 var(--hand);margin:0 0 8px}
+  .welcome h2{color:var(--text);font:700 34px/1.15 var(--tfont);margin:0 0 8px}
 
   /* ---------- player bar ---------- */
   footer{background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr minmax(300px,2fr) 1fr;align-items:center;padding:22px 28px 24px;gap:16px}
@@ -413,7 +414,7 @@
     .gback{width:46px;height:46px;border:none;background:none;color:var(--text);display:grid;place-items:center;padding:0;flex:none}
     .gback svg{width:28px;height:28px}
     .gback:active{opacity:.6}
-    .gtitle{flex:1;text-align:center;font:var(--brand-weight,400) 26px/1.1 var(--hand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gtitle{flex:1;text-align:center;font:700 18px/1.15 var(--tfont);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
     /* l'écran de jeu fait exactement la hauteur de l'écran : les boutons du bas restent TOUJOURS visibles ;
        si la réponse est trop haute (petit écran), c'est elle qui défile, entre le haut et les boutons */
@@ -463,7 +464,7 @@
   .swsize input{flex:1;accent-color:var(--accent)}
   .swsec span{text-transform:none;letter-spacing:0}
   /* aperçu du titre : mêmes réglages que l'en-tête (police, graisse, taille) */
-  .swprev{font-family:var(--brand-font,'Square Peg',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,.85));
+  .swprev{font-family:var(--brand-font,'Caveat',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,.85));
           line-height:1.15;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:8px;
           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .swfontrow{display:flex;gap:6px;margin-bottom:10px}
@@ -3853,7 +3854,7 @@ const SW_VARS = [['--bg', 'Fond'], ['--text', 'Texte'], ['--accent', 'Boutons']]
 // Palettes : [groupe, [[nom, fond, texte, boutons], …]] (66 en tout)
 const SW_PALETTES = [
   ['Papier', [
-    ['Papier brouillon', '#faf7f0', '#222222', '#000000'],
+    ['Papier brouillon', '#fefcf6', '#222222', '#000000'],
     ['Cahier, stylo bleu', '#fbfaf6', '#1d2a4d', '#1f4fd1'],
     ['Encre violette', '#fbf9f4', '#2a2238', '#5b3cc4'],
     ['Correction au rouge', '#fbf8f3', '#222222', '#d62f2f'],
@@ -3993,9 +3994,9 @@ const gfOpts = cats => cats.map(c => GF_LIST.find(([g]) => g === c)).flatMap(([c
 // deux choix : le titre (polices manuscrites, thème « feuille et crayon ») et le texte de l'appli (toutes les autres)
 const SW_PICKERS = [
   { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
-    fallback: 'cursive', def: 'Square Peg', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
+    fallback: 'cursive', def: 'Caveat', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
   { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
-    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '', label: 'Même police que le titre' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...['Convergence', 'Glory', 'Gudea', 'Livvic', 'Orienta', 'Puritan', 'Rambla', 'RocknRoll One', 'Ropa Sans', 'Ruluko', 'Sansita', 'Sunflower|wght@500;700']
+    fallback: 'sans-serif', def: 'Sansita', what: 'polices', opts: [{ cat: 'Par défaut', name: '=titre', spec: '', label: 'Même police que le titre', local: 'var(--hand)' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...['Convergence', 'Glory', 'Gudea', 'Livvic', 'Orienta', 'Puritan', 'Rambla', 'RocknRoll One', 'Ropa Sans', 'Ruluko', 'Sansita', 'Sunflower|wght@500;700']
       .map(x => { const [name, spec = ''] = x.split('|'); return { cat: 'Sélection', name, spec }; })] }, // ta sélection de polices pour le texte
 ];
 const swFontsLoaded = new Set();
@@ -4035,7 +4036,7 @@ function swRenderFonts(){
         if (!grp || grp.label !== o.cat) { grp = document.createElement('optgroup'); grp.label = o.cat; sel.append(grp); }
         grp.append(new Option(o.label || o.name, String(i)));
       });
-      $('#' + pk.count).textContent = pk.opts.filter(o => !o.label).length + ' ' + pk.what;
+      $('#' + pk.count).textContent = pk.opts.filter(o => !o.local).length + ' ' + pk.what;
       sel.onchange = () => swApplyFont(pk, +sel.value);
       $('#' + pk.prev).onclick = () => swApplyFont(pk, (+sel.value - 1 + pk.opts.length) % pk.opts.length);
       $('#' + pk.next).onclick = () => swApplyFont(pk, (+sel.value + 1) % pk.opts.length);
