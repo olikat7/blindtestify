@@ -2054,7 +2054,9 @@ function pick(list){ let s; do { s = list[Math.floor(Math.random() * list.length
 let autoNextTimer = null;
 async function afterRound(e, why){
   // téléphone : verdict = la musique s'arrête, et ne repart qu'avec le morceau suivant
-  if (MOBILE && e === current && player && !isPaused()) { voicePaused = false; player.pause(); }
+  // (cette pause-là n'est pas la tienne : l'enchaînement automatique a lieu quand même)
+  const holdOn = MOBILE && e === current && !!player && !userPaused;
+  if (holdOn && !isPaused()) { voicePaused = false; player.pause(); }
   const p = entryPoints(e), max = maxPoints(e), found = foundKeys(e, e.points);
   const head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
     : p === max ? pick(PH.correct) : p === 0 ? pick(PH.wrong) : foundHead(found);
@@ -2065,7 +2067,7 @@ async function afterRound(e, why){
   // L'enchaînement est décidé AVANT l'annonce : en télécommande, Spotify est mis en pause pendant l'annonce,
   // et son état « en lecture » revient avec retard ; vérifié après, la page croyait la musique en pause
   // et ne passait pas au morceau suivant. Si on enchaîne, Spotify n'est pas relancé après l'annonce.
-  const goOn = settings.autoNext && !!pState && !isPaused();
+  const goOn = settings.autoNext && (holdOn || (!!pState && !isPaused()));
   ear.skipResume = goOn;
   await say([{ text: head, lang: 'fr-FR' }, ...recap]);
   ear.skipResume = false;
@@ -2076,7 +2078,9 @@ async function afterRound(e, why){
     // donc Spotify ne s'endort pas) ; autre télécommande : enchaînement rapide après l'annonce
     // iPhone avec les extraits : sans voix, la réponse reste aussi affichée 5 s ; avec la voix, 2 s après l'annonce
     const quiet = IOS && (player instanceof RemotePlayer || (player instanceof PreviewPlayer && !settings.voice));
-    const wait = quiet ? 5000 : player instanceof RemotePlayer ? 400 : IOS ? 2000 : 1500;
+    // téléphone avec les extraits : pas plus de 3 s sur l'écran de réponse (1 s après la voix)
+    const wait = MOBILE && player instanceof PreviewPlayer ? (settings.voice ? 1000 : 3000)
+      : quiet ? 5000 : player instanceof RemotePlayer ? 400 : IOS ? 2000 : 1500;
     autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
 }
