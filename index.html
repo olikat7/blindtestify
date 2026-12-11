@@ -6,7 +6,7 @@
 <title>Shut up &amp; guess!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Square+Peg&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <style>
   /* couleurs : 3 de base (fond, texte, boutons) ; tout le reste en découle (le nuancier change les 3 en direct) */
@@ -26,7 +26,7 @@
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
     --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
-    --hand:var(--brand-font,'Nanum Pen Script',cursive);
+    --hand:var(--brand-font,'Square Peg',cursive);
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
   }
@@ -47,8 +47,8 @@
 
   /* ---------- header ---------- */
   header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:transparent}
-  /* Nanum Pen Script : écriture au feutre, plus petite à taille égale, d'où la taille plus grande */
-  .brand{font-family:var(--brand-font,'Nanum Pen Script',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,1));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
+  /* police du titre par défaut : Square Peg, taille × 0,85 */
+  .brand{font-family:var(--brand-font,'Square Peg',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:50%}
   #logoSvg .lg-bg{fill:var(--text)}
@@ -215,7 +215,7 @@
   .typed{display:flex;align-items:center;gap:4px;width:min(520px,92%);height:56px;padding:0 6px 0 22px;border-radius:28px;background:#fff;color:#1f1f1f;
          border:1px solid rgba(0,0,0,.06);box-shadow:0 1px 3px rgba(0,0,0,.07),0 4px 18px rgba(0,0,0,.07);transition:box-shadow .15s}
   .typed:focus-within{box-shadow:0 1px 3px rgba(0,0,0,.1),0 6px 24px rgba(0,0,0,.13)}
-  .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:inherit;font-size:17px}
+  .typed input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;color:#1f1f1f;font:var(--brand-weight,400) 32px/1 var(--hand)} /* écrit « à la main », comme le logo */
   .typed input::placeholder{color:#707070}
   .typed .mic{position:relative;flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:none;color:#1f1f1f;cursor:pointer;
               transition:background .15s,box-shadow .09s linear}
@@ -325,7 +325,7 @@
     .val.title{font-size:28px} .val.title.long{font-size:23px}
     .stage{gap:24px;padding:20px}
     header{padding:0 12px;gap:8px}
-    .brand{font-size:calc(32px * var(--brand-scale,1));gap:8px;flex:none}
+    .brand{font-size:calc(32px * var(--brand-scale,.85));gap:8px;flex:none}
     .brand svg{width:30px;height:30px}
     .chip{min-width:0;padding:6px 10px;flex:0 1 auto}
     .score{gap:10px;font-size:13px;flex:none;white-space:nowrap}
@@ -462,7 +462,7 @@
   .swsize input{flex:1;accent-color:var(--accent)}
   .swsec span{text-transform:none;letter-spacing:0}
   /* aperçu du titre : mêmes réglages que l'en-tête (police, graisse, taille) */
-  .swprev{font-family:var(--brand-font,'Nanum Pen Script',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,1));
+  .swprev{font-family:var(--brand-font,'Square Peg',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,.85));
           line-height:1.15;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:8px;
           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .swfontrow{display:flex;gap:6px;margin-bottom:10px}
@@ -3977,7 +3977,7 @@ const gfOpts = cats => cats.map(c => GF_LIST.find(([g]) => g === c)).flatMap(([c
 // deux choix : le titre (polices manuscrites, thème « feuille et crayon ») et le texte de l'appli (toutes les autres)
 const SW_PICKERS = [
   { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
-    fallback: 'cursive', def: 'Nanum Pen Script', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
+    fallback: 'cursive', def: 'Square Peg', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
   { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
     fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '' }, ...gfOpts(['Sans empattements', 'Avec empattements', 'Affiche', 'Chasse fixe'])] },
 ];
@@ -4027,15 +4027,15 @@ function swRenderFonts(){
   }
 }
 $('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
-$('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderPalettes(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
+$('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderPalettes(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 0.85; } };
 $('#swClose').onclick = () => { $('#swPanel').hidden = true; };
 $('#swReset').onclick = () => {
   for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) swRoot.style.removeProperty(v);
-  LS.del('bt_theme'); LS.del('bt_font'); LS.del('bt_font_text'); LS.del('bt_palette'); swRender(); swRenderPalettes(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
+  LS.del('bt_theme'); LS.del('bt_font'); LS.del('bt_font_text'); LS.del('bt_palette'); swRender(); swRenderPalettes(); swRenderFonts(); updateFavicon(); $('#swScale').value = 0.85;
 };
 $('#swCopy').onclick = async () => {
   const txt = SW_VARS.map(([v, label]) => label + ' : ' + swGet(v)).join('\n')
-    + '\nPolice du titre : ' + swCurrentFont(SW_PICKERS[0]) + ' (taille × ' + (swGet('--brand-scale') || 1) + ')'
+    + '\nPolice du titre : ' + swCurrentFont(SW_PICKERS[0]) + ' (taille × ' + (swGet('--brand-scale') || 0.85) + ')'
     + '\nPolice du texte : ' + (swCurrentFont(SW_PICKERS[1]) || 'police du système');
   try { await navigator.clipboard.writeText(txt); toast('Couleurs copiées : colle-les dans le chat avec Claude.'); }
   catch { toast('Copie impossible : fais une capture d\'écran du nuancier.', true); }
