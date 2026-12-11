@@ -200,7 +200,7 @@
   .cd circle{fill:none;stroke-width:3.5} /* anneau fin */
   .cd .cd-bg{stroke:var(--track)}
   .cd .cd-fg{stroke:var(--text);stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .26s linear}
-  .cd b{font-size:calc(var(--cd) * .38);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .cd b{font:var(--brand-weight,400) calc(var(--cd) * .52)/1 var(--hand);font-variant-numeric:tabular-nums} /* même police que le logo */
   .cd.low .cd-fg{stroke:var(--danger)} .cd.low b{color:var(--danger)} /* 5 dernières secondes */
   body.d-ask .cover, body.d-ask .meta > .label, body.d-ask .meta > .vrow{display:none}
   body.d-ask .meta{flex:1 1 100%;min-width:0}
