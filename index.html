@@ -1966,7 +1966,7 @@ function say(parts){
       if (finished) return; finished = true; clearTimeout(guard);
       if (id !== ear.sayId) return resolve(); // une annonce plus récente a pris la main : elle gère le volume
       ear.speaking = false; ear.ducked = false; ear.deep = false;
-      if (ear.sayPaused) { ear.sayPaused = false; if (!userPaused && !voicePaused && !autoNextTimer && !ear.skipResume) player?.resume(); }
+      if (ear.sayPaused) { ear.sayPaused = false; if (!userPaused && !voicePaused && !autoNextTimer && !ear.skipResume && !roundHold()) player?.resume(); }
       player?.setVolume(settings.volume);
       if (ear.on) setTimeout(earResume, 250);
       resolve();
@@ -2046,6 +2046,8 @@ function pick(list){ let s; do { s = list[Math.floor(Math.random() * list.length
 
 let autoNextTimer = null;
 async function afterRound(e, why){
+  // téléphone : verdict = la musique s'arrête, et ne repart qu'avec le morceau suivant
+  if (MOBILE && e === current && player && !isPaused()) { voicePaused = false; player.pause(); }
   const p = entryPoints(e), max = maxPoints(e), found = foundKeys(e, e.points);
   const head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
     : p === max ? pick(PH.correct) : p === 0 ? pick(PH.wrong) : foundHead(found);
@@ -2102,11 +2104,16 @@ function watchVoicePause(){
   }, 500);
 }
 // La musique reprend (fausse alerte, commande, ou fin de l'annonce sans enchaînement)
+// Téléphone : une fois la réponse donnée (ou dévoilée), la musique reste arrêtée jusqu'au morceau suivant
+// (seul le bouton lecture, ou « play », la relance). Sur ordinateur, rien ne change.
+// Et dès que tu as appuyé pour parler (même si rien n'est compris) : elle ne repart plus avant le morceau suivant.
+const roundHold = () => MOBILE && !!current && (current.answered || allRevealed() || !!current.talked);
 function voiceResume(){
   if (!voicePaused) return;
   // une phrase comprise attend d'être traitée (ex. « stop ») : la musique ne repart pas avant
   if (ear.buf.length || ear.interim) return;
   voicePaused = false;
+  if (roundHold()) { player?.setVolume(settings.volume); if (!isPaused()) player?.pause(); elog('réponse donnée : musique arrêtée jusqu\'au morceau suivant'); return; }
   if (!userPaused) { player?.setVolume(settings.volume); player?.resume(); elog('musique relancée'); }
 }
 function musicPause(){
@@ -2659,7 +2666,7 @@ function earStop(){
 function pttStart(){
   if (ear.on || ear.busy || !current || current.answered || allRevealed() || !$('#endBox').hidden) return;
   if (!wh.ready) { toast(wh.failed ? 'La reconnaissance vocale n\'a pas pu démarrer sur ce téléphone.' : 'La reconnaissance vocale se charge encore, réessaie dans un instant.', true); return; }
-  ear.ptt = true; ear.pttMsg = '';
+  ear.ptt = true; ear.pttMsg = ''; current.talked = true;
   if (PREVIEW()) ttsUnlock(); // la 1re annonce n'est entendue sur iPhone que si la voix a été débloquée par un toucher
   // tu appuies pour parler : une annonce en cours (ou restée « bloquée » par iOS) ne doit pas fermer l'écoute
   if (ear.speaking) { try { speechSynthesis.cancel(); } catch {} ear.sayId = (ear.sayId || 0) + 1; ear.speaking = false; ear.sayPaused = false; }
@@ -2700,7 +2707,7 @@ function pttRelease(phrase){ // le micro est rendu à l'iPhone ; l'analyse de la
   });
   renderAnswer();
 }
-function pttCancel(){ pttRelease(); setTimeout(voiceResume, 400); } // rien dit (ou annulé) : la musique reprend
+function pttCancel(){ pttRelease(); setTimeout(voiceResume, 400); } // rien dit (ou annulé) : la musique reprend (sauf sur téléphone : roundHold)
 function earKill(){
   clearTimeout(ear.interimTimer); ear.interim = '';
   const r = ear.rec; ear.rec = null;
