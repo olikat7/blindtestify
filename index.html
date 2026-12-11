@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Blindtestify</title>
+<title>Shut up &amp; guess!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <style>
   :root{
@@ -26,8 +26,8 @@
 
   /* ---------- header ---------- */
   header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
-  /* Nunito gras (sans excès) : lettres rondes, proches du logo Spotify */
-  .brand{font-family:'Nunito',system-ui,sans-serif;font-weight:700;font-size:27px;line-height:1;letter-spacing:-.4px;display:flex;align-items:center;gap:10px}
+  /* Nanum Pen Script : écriture au feutre, plus petite à taille égale, d'où la taille plus grande */
+  .brand{font-family:'Nanum Pen Script',cursive;font-weight:400;font-size:38px;line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:50%}
   body.playing .brand svg{animation:beat 1.2s ease-out infinite} /* pendant la lecture : un halo bat au rythme */
@@ -311,7 +311,7 @@
     .val.title{font-size:28px} .val.title.long{font-size:23px}
     .stage{gap:24px;padding:20px}
     header{padding:0 12px;gap:8px}
-    .brand{font-size:22px;gap:8px;flex:none}
+    .brand{font-size:32px;gap:8px;flex:none}
     .brand svg{width:30px;height:30px}
     .chip{min-width:0;padding:6px 10px;flex:0 1 auto}
     .score{gap:10px;font-size:13px;flex:none;white-space:nowrap}
@@ -441,7 +441,7 @@
       <path fill="#191414" d="M38.55 26.91L38.86 26.05L39.09 25.00L39.15 23.93L39.06 22.86L38.81 21.82L38.40 20.83L37.86 19.92L37.18 19.10L36.40 18.39L35.51 17.81L34.55 17.37L33.54 17.07L32.50 16.93L31.45 16.95L30.42 17.13L29.43 17.45L28.50 17.92L27.65 18.53L26.90 19.25L26.27 20.07L25.78 20.98L25.42 21.94L25.21 22.95L25.16 24.02L25.34 25.20L25.84 26.30L26.50 27.16L27.16 27.81L27.77 28.33L28.30 28.78L28.72 29.17L28.97 29.48L29.08 29.70L29.10 29.94L29.06 30.23L28.95 30.46L28.76 30.66L28.47 30.83L28.07 30.95L27.47 31.01A1.60 1.60 0 0 0 27.73 34.19L28.63 34.13L29.67 33.86L30.70 33.32L31.58 32.48L32.20 31.41L32.47 30.23L32.42 28.98L31.98 27.81L31.35 26.91L30.71 26.24L30.11 25.69L29.60 25.22L29.21 24.81L28.96 24.47L28.85 24.20L28.84 23.90L28.89 23.48L29.00 23.02L29.18 22.59L29.43 22.19L29.73 21.84L30.07 21.53L30.46 21.28L30.88 21.10L31.31 20.98L31.76 20.92L32.21 20.93L32.65 21.01L33.08 21.16L33.47 21.36L33.83 21.62L34.14 21.93L34.40 22.28L34.60 22.67L34.75 23.07L34.83 23.50L34.84 23.92L34.80 24.35L34.69 24.76L34.45 25.29A2.20 2.20 0 0 0 38.55 26.91Z"/>
       <circle cx="32.3" cy="50.8" r="4.1" fill="#191414"/>
     </svg>
-    <span>Blindtestify</span>
+    <span>Shut up &amp; guess!</span>
   </div>
   <div class="spacer"></div>
   <button class="chip" id="plChip" title="Changer de playlist" hidden>
@@ -671,7 +671,7 @@
   <div class="set">
     <label class="chk"><input type="checkbox" id="sPrune"> Playlists « Review » : retirer les morceaux trouvés (titre + artiste)</label>
     <div class="prunenote" id="pruneNote" hidden>
-      Spotify doit d'abord autoriser Blindtestify à modifier tes playlists.
+      Spotify doit d'abord autoriser Shut up &amp; guess! à modifier tes playlists.
       <button class="btn ghost" id="pruneAuth">Autoriser</button>
     </div>
   </div>
@@ -1448,7 +1448,7 @@ function initPlayer(){
   if (REMOTE()) { player = new RemotePlayer(); player.connect(); remotePick(true); updateDot(); return; }
   if (!sdkReady) return;
   player = new Spotify.Player({
-    name: 'Blindtestify',
+    name: 'Shut up & guess!',
     getOAuthToken: cb => accessToken().then(cb).catch(() => {}),
     volume: settings.volume,
     enableMediaSession: false, // ne pas afficher le titre dans les contrôles multimédias de Windows
@@ -1552,7 +1552,7 @@ function syncMediaSession(){
   navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
   const label = hIdx >= 0 ? 'Morceau ' + (hIdx + 1) + ' / ' + roundsLabel() : 'Prêt';
   const md = navigator.mediaSession.metadata;
-  if (!md || md.artist !== label) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Blindtestify', artist: label, album: '' });
+  if (!md || md.artist !== label) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Shut up & guess!', artist: label, album: '' });
 }
 
 /* ===================== Partie ===================== */
