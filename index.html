@@ -53,7 +53,8 @@
   .startmic .i-play{display:none;width:46%;height:46%}
   .startmic.loading{background:#2e2e2e;color:#cfcfcf;cursor:wait}
   .startmic.loading.spin::before{background:conic-gradient(var(--accent) 0 70deg, rgba(255,255,255,.14) 70deg 360deg);animation:spin 1s linear infinite}
-  .startmic.ready{--p:360deg}
+  .startmic.ready{--p:360deg;box-shadow:none}
+  .startmic.ready::before{display:none} /* prêt : plus de cercle (il ne sert qu'au chargement, au temps, à la voix) */
   .startmic.ready .i-mic{display:none}
   .startmic.ready .i-play{display:block}
   .startmic.ready:active{transform:scale(.96)}
@@ -413,7 +414,7 @@
     /* écran de départ : le grand bouton rond remplace « Lancer la partie » */
     #startBtn{display:none}
     .startmic{display:grid}
-    .startmsg{display:block;margin:14px 0 4px;font-size:15px;color:var(--muted);min-height:1.4em}
+    .startmsg{display:block;margin:30px 0 4px;font-size:15px;color:var(--muted);min-height:1.4em}
     .welcome .whstat{display:none !important} /* le bouton de départ montre déjà la progression */
     .wimg{width:min(200px,22dvh)}
     .picker{padding:20px 16px 32px}
