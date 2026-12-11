@@ -32,13 +32,14 @@
   }
   *{box-sizing:border-box}
   /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
+  .paper, .brand, .swprev, .cd b, .typed input, .card h1, .picker h2, .endbox h2, .welcome h2, .gtitle{font-size-adjust:none}
   .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
   .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
   .paper s{text-decoration-thickness:2px}
   .paper .c{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid currentColor;border-radius:50%}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
-  body{background:var(--bg);color:var(--text);font:15px/1.45 var(--text-font, system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  body{background:var(--bg);color:var(--text);font:15px/1.45 var(--text-font, var(--hand));font-size-adjust:ex-height .5;
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
@@ -475,7 +476,7 @@
 <script>/* thème choisi dans le nuancier : appliqué avant l'affichage */
 try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) if (/^--(bg|text|accent|on-accent|brand-font|brand-weight|brand-scale|text-font)$/.test(k)) document.documentElement.style.setProperty(k, t[k]); } catch {}
 for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localStorage.getItem(k) || 'null'); // polices choisies dans le nuancier
-  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
+  if (f && f.name && !f.local) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
 </script>
 </head>
 <body data-view="login">
@@ -3979,7 +3980,7 @@ const SW_PICKERS = [
   { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
     fallback: 'cursive', def: 'Square Peg', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
   { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
-    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '' }, ...gfOpts(['Sans empattements', 'Avec empattements', 'Affiche', 'Chasse fixe'])] },
+    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '', label: 'Même police que le titre' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...gfOpts(['Sans empattements', 'Avec empattements', 'Affiche', 'Chasse fixe'])] },
 ];
 const swFontsLoaded = new Set();
 // police entière (lettres latines) : elle sert partout (titres, champ de réponse, notes du brouillon…)
@@ -3998,7 +3999,8 @@ function swCurrentFont(pk){ try { return JSON.parse(LS.get(pk.ls) || 'null')?.na
 async function swApplyFont(pk, i){
   const o = pk.opts[i]; if (!o) return;
   const sel = $('#' + pk.id); sel.value = String(i);
-  if (!o.name) { swRoot.style.removeProperty(pk.vFont); LS.del(pk.ls); swSave(); return; } // police par défaut (celle du système)
+  if (!o.name) { swRoot.style.removeProperty(pk.vFont); LS.del(pk.ls); swSave(); return; } // par défaut : même police que le titre
+  if (o.local) { swSet(pk.vFont, o.local); LS.set(pk.ls, JSON.stringify({ name: o.name, spec: '', local: 1 })); swSave(); return; } // police de l'appareil
   let spec = o.spec, ok = false;
   if (pk.bold && !spec) { ok = await swLoadFont(o.name, 'wght@400;700'); if (ok) spec = 'wght@400;700'; } // texte : normal + gras si la police l'a
   if (!ok) ok = await swLoadFont(o.name, o.spec);
@@ -4015,9 +4017,9 @@ function swRenderFonts(){
       let grp = null;
       pk.opts.forEach((o, i) => {
         if (!grp || grp.label !== o.cat) { grp = document.createElement('optgroup'); grp.label = o.cat; sel.append(grp); }
-        grp.append(new Option(o.name || 'Police du système', String(i)));
+        grp.append(new Option(o.label || o.name, String(i)));
       });
-      $('#' + pk.count).textContent = pk.opts.filter(o => o.name).length + ' ' + pk.what;
+      $('#' + pk.count).textContent = pk.opts.filter(o => !o.label).length + ' ' + pk.what;
       sel.onchange = () => swApplyFont(pk, +sel.value);
       $('#' + pk.prev).onclick = () => swApplyFont(pk, (+sel.value - 1 + pk.opts.length) % pk.opts.length);
       $('#' + pk.next).onclick = () => swApplyFont(pk, (+sel.value + 1) % pk.opts.length);
@@ -4036,7 +4038,7 @@ $('#swReset').onclick = () => {
 $('#swCopy').onclick = async () => {
   const txt = SW_VARS.map(([v, label]) => label + ' : ' + swGet(v)).join('\n')
     + '\nPolice du titre : ' + swCurrentFont(SW_PICKERS[0]) + ' (taille × ' + (swGet('--brand-scale') || 0.85) + ')'
-    + '\nPolice du texte : ' + (swCurrentFont(SW_PICKERS[1]) || 'police du système');
+    + '\nPolice du texte : ' + (SW_PICKERS[1].opts.find(o => o.name === swCurrentFont(SW_PICKERS[1]))?.label || swCurrentFont(SW_PICKERS[1]));
   try { await navigator.clipboard.writeText(txt); toast('Couleurs copiées : colle-les dans le chat avec Claude.'); }
   catch { toast('Copie impossible : fais une capture d\'écran du nuancier.', true); }
 };
