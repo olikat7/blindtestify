@@ -341,8 +341,19 @@
     body.m-show #micBtn{display:none}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
-    body.m-show .cover{width:min(200px,22vh);width:min(200px,22dvh)}
-    body.m-show .stage{gap:10px;padding-top:4px;padding-bottom:8px}
+    /* écran de réponse : la pochette prend toute la hauteur libre au-dessus des infos (au plus 300 px),
+       sans jamais pousser les infos sous la barre de navigation */
+    body.m-show .stage{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:22px;padding-top:24px;padding-bottom:12px}
+    body.m-show .stage > *{flex:none}
+    body.m-show .stage > .cover{flex:1 1 0;min-height:120px;max-height:min(300px,78vw);width:auto;max-width:78vw;aspect-ratio:1}
+    body.m-show .meta{width:100%}
+    body.m-show .stage > .answer{display:none} /* micro, score… tout y est masqué : il ne doit pas voler de place */
+    /* écran de réponse aéré : la pochette n'est plus collée au titre de la playlist, les infos plus bas et plus grandes */
+    body.m-show .val.title{font-size:27px} body.m-show .val.title.long{font-size:22px}
+    body.m-show .val.artist{font-size:22px}
+    body.m-show .val.album, body.m-show .val.year{font-size:17px}
+    body.m-show .meta > .label{font-size:12px;margin-top:8px}
+    body.m-show .meta > .label:first-child{margin-top:0}
     body.m-show .answer{margin-top:6px}
 
     body.m-show .mscore{margin-top:0}
