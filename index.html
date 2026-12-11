@@ -3982,7 +3982,8 @@ const SW_PICKERS = [
   { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
     fallback: 'cursive', def: 'Square Peg', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
   { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
-    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '', label: 'Même police que le titre' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...gfOpts(['Sans empattements', 'Avec empattements', 'Affiche', 'Chasse fixe'])] },
+    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '', label: 'Même police que le titre' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...['Convergence', 'Glory', 'Gudea', 'Livvic', 'Orienta', 'Puritan', 'Rambla', 'RocknRoll One', 'Ropa Sans', 'Ruluko', 'Sansita', 'Sunflower|wght@500;700']
+      .map(x => { const [name, spec = ''] = x.split('|'); return { cat: 'Sélection', name, spec }; })] }, // ta sélection de polices pour le texte
 ];
 const swFontsLoaded = new Set();
 // police entière (lettres latines) : elle sert partout (titres, champ de réponse, notes du brouillon…)
