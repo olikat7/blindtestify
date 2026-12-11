@@ -38,6 +38,12 @@
   .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip:hover{border-color:var(--accent)}
   .iconbtn{background:none;border:none;padding:8px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+  .menubtn,.mscore{display:none}
+  .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
+        background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #000c}
+  .menu[hidden]{display:none}
+  .menu button{background:none;border:none;color:var(--text);text-align:left;padding:13px 16px;border-radius:9px;font-size:16px}
+  .menu button:active,.menu button:hover{background:#ffffff14}
   .iconbtn:hover{color:var(--text);background:var(--panel2)}
   .dot{width:8px;height:8px;border-radius:50%;background:#666}
   .dot.ok{background:#4ade80}.dot.wait{background:#facc15}
@@ -296,7 +302,7 @@
     body.m-ask #vGame{height:100%}
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
     body.m-ask .answer{margin-top:0;gap:18px}
-    body.m-ask .mic.ear{width:min(66vw,44vh);height:min(66vw,44vh)}
+    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh)}
     body.m-ask .heard{font-size:17px}
     body.m-show #micBtn{display:none}
     body.m-show .cover{width:min(210px,30vh)}
@@ -307,6 +313,14 @@
     footer{padding:20px 18px calc(26px + env(safe-area-inset-bottom))}
     /* écran de jeu : pas de texte sous le micro (l'état se voit au bouton : rouge = j'écoute, cercle = analyse) */
     body.m-ask #heard, body.m-show #heard{display:none}
+    /* téléphone : pas de lecteur en bas (le micro et la voix suffisent ; « passe » pour sauter un morceau) ;
+       en haut, seulement le logo et le menu ☰ ; le score passe sous le micro */
+    footer{display:none}
+    #plChip, #scoreBox, #devDot, #openSettings{display:none !important}
+    .menubtn{display:grid;color:var(--text)}
+    .mscore{display:block;color:var(--muted);font-size:16px;margin-top:10px}
+    .mscore b{color:var(--text)}
+    body.m-ask .mscore{margin-top:4vh;font-size:18px}
     .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
     .picker{padding:20px 16px 32px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
@@ -342,6 +356,15 @@
     <span>Score <b id="scoreVal">0</b></span>
   </div>
   <span class="dot" id="devDot" title="Lecteur"></span>
+  <!-- téléphone : un seul bouton menu (☰) à la place de la playlist, du score et des réglages -->
+  <button class="iconbtn menubtn" id="menuBtn" title="Menu" aria-label="Menu">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="menu" id="menu" hidden>
+    <button id="mQuit">Quitter la partie</button>
+    <button id="mPlaylist">Changer de playlist</button>
+    <button id="mSettings">Réglages</button>
+  </div>
   <button class="iconbtn" id="openSettings" title="Réglages">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.7a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1L11 21h4l.4-2.7c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
   </button>
@@ -444,6 +467,7 @@
           <span id="micLabel">Répondre</span>
         </button>
         <div class="heard" id="heard"></div>
+        <div class="mscore" id="mScore" hidden></div>
       </div>
 
       <div class="endbox" id="endBox" hidden>
@@ -534,6 +558,7 @@
     <input type="number" id="sRounds" min="1" max="200">
   </div>
   <div class="set">
+    <label class="chk"><input type="checkbox" id="sShuffle"> Morceaux dans un ordre aléatoire (sinon : l'ordre de la playlist)</label>
     <label class="chk"><input type="checkbox" id="sHands"> Mains libres : le micro écoute en permanence</label>
     <label class="chk"><input type="checkbox" id="sVoice"> Annonces vocales (correct / incorrect…)</label>
     <label style="margin-top:6px">Volume de la voix</label>
@@ -1471,6 +1496,11 @@ function updateScore(){
     $('#scoreVal').textContent = pts;
     $('#roundVal').textContent = Math.max(0, hIdx + 1) + '/' + roundsLabel();
   }
+  // téléphone : le même score, sous le micro
+  const ms = $('#mScore'); ms.hidden = box.hidden || !current;
+  ms.innerHTML = '';
+  ms.append('Morceau ', Object.assign(document.createElement('b'), { textContent: $('#roundVal').textContent }),
+            ' · Score ', Object.assign(document.createElement('b'), { textContent: $('#scoreVal').textContent }));
   statsSave();
 }
 // Réussite : points marqués / points possibles, sur les morceaux terminés (réponse donnée, ou dévoilée).
@@ -3319,6 +3349,7 @@ function openSettings(){
   $('#sEngine').value = settings.engine; $('#sModel').value = settings.whisperModel;
   $('#sOutput').value = settings.output || 'auto'; fillDevices();
   $('#sVoiceVol').value = settings.voiceVol;
+  $('#sShuffle').checked = !!settings.shuffle;
   $('#sHands').checked = settings.handsFree; $('#sVoice').checked = settings.voice; $('#sAuto').checked = settings.autoNext;
   $('#sLog').checked = settings.showLog;
   for (const [k, sel] of Object.entries({ title: '#gTitle', artist: '#gArtist', album: '#gAlbum', year: '#gYear' })) $(sel).checked = !!settings.guess?.[k];
@@ -3375,6 +3406,18 @@ $('#editClientId').onclick = ev => { ev.preventDefault(); $('#clientIdIn').value
 $('#changeClient').onclick = () => { closeSettings(); LS.del('bt_token'); $('#clientIdIn').value = clientId(); setView('setup'); };
 $('#logoutBtn').onclick = logout;
 $('#plChip').onclick = showPicker;
+// menu ☰ (téléphone)
+const menuClose = () => { $('#menu').hidden = true; };
+$('#menuBtn').onclick = ev => { ev.stopPropagation(); const m = $('#menu'); m.hidden = !m.hidden; $('#mQuit').hidden = !(current || history_.length) || !$('#endBox').hidden; };
+document.addEventListener('click', ev => { if (!$('#menu').hidden && !ev.target.closest('#menu')) menuClose(); });
+$('#mPlaylist').onclick = () => { menuClose(); if (current) musicPause(); showPicker(); };
+$('#mSettings').onclick = () => { menuClose(); openSettings(); };
+$('#mQuit').onclick = () => { // fin de la partie : le morceau en cours, pas encore joué jusqu'au bout, ne compte pas
+  menuClose();
+  if (current && !entryDone(current)) { history_.pop(); hIdx = history_.length - 1; }
+  if (history_.length) showEnd(); else { stopListening(true); player?.pause(); current = null; resetGame(); }
+};
+$('#sShuffle').onchange = () => { if ($('#sShuffle').checked !== !!settings.shuffle) toggleShuffle(); };
 $('#plSearch').oninput = renderPlaylists;
 $('#dzGo').onclick = dzAdd;
 $('#dzIn').onkeydown = ev => { if (ev.key === 'Enter') dzAdd(); };
