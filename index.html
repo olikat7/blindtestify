@@ -314,7 +314,10 @@
     body.m-ask #vGame{height:100%}
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
     body.m-ask .answer{margin-top:0;gap:18px}
-    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh)}
+    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh);--gap:7px;--rw:7px;--rv:7px}
+    /* le micro est ~1,75× plus grand que sur PC : cercle 1,75× plus épais, pour le même aspect */
+    body.m-ask .mic.ear.talk{--rv:24px}
+    body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
     body.m-ask .heard{font-size:17px}
     body.m-show #micBtn{display:none}
     body.m-show .cover{width:min(200px,24vh)}
@@ -3149,6 +3152,8 @@ async function levelStart(){
     const mic = $('#micBtn');
     // racine carrée : les sons moyens font déjà bouger le cercle, les forts l'agrandissent nettement
     mic.style.setProperty('--lvl', Math.sqrt(Math.min(1, rms / (LOUD * 2.5))).toFixed(3));
+    // mains libres (PC) : ta voix est repérée → micro rouge (il t'écoute), le cercle grossit avec ta voix, comme sur téléphone
+    if (!PTT()) mic.classList.toggle('talk', !!(ear.on && !ear.busy && vadS.inSpeech && vadS.accepted));
     mic.classList.toggle('loud', rms > LOUD);
     if (rms > LOUD && !ear.speaking) lvl.loudAt = Date.now(); // jauge orange : une vraie voix, pas juste la musique
     // détecteur de voix : une voix repérée + l'anneau orange = c'est toi, la musique s'arrête
@@ -3198,7 +3203,7 @@ function levelStop(){
   lvl.stream?.getTracks().forEach(t => t.stop()); lvl.stream = null;
   lvl.ctx?.close().catch(() => {}); lvl.ctx = null;
   lvl.warn = false; $('#loudWarn').hidden = true; $('#meterFill').style.width = '0';
-  $('#micBtn').style.setProperty('--lvl', 0); $('#micBtn').classList.remove('loud');
+  $('#micBtn').style.setProperty('--lvl', 0); $('#micBtn').classList.remove('loud'); if (!PTT()) $('#micBtn').classList.remove('talk');
 }
 
 /* ---------- comparaison tolérante ---------- */
