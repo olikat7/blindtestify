@@ -2077,6 +2077,13 @@ function say(parts){
       if (last && last.lang === lang) last.text += ' ' + text; else merged.push({ text, lang });
     }
     parts = merged; left = parts.length;
+    // iPhone : juste après le micro, le téléphone repasse de « enregistrement » à « lecture » et ce basculement
+    // mange le début de la phrase (« … gères » au lieu de « Tu gères »). Une courte phrase MUETTE part d'abord :
+    // c'est elle qui absorbe le basculement, la vraie phrase arrive entière.
+    if (IOS) try {
+      const pre = new SpeechSynthesisUtterance('euh, euh'); pre.lang = 'fr-FR'; pre.volume = 0; pre.rate = 1;
+      speechSynthesis.speak(pre);
+    } catch {}
     for (const p of parts) {
       const u = new SpeechSynthesisUtterance(p.text);
       u.lang = p.lang; const v = IOS ? null : multi || pickVoice(p.lang.slice(0, 2)); if (v) u.voice = v;
