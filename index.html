@@ -38,9 +38,11 @@
   .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .chip:hover{border-color:var(--accent)}
   .iconbtn{background:none;border:none;padding:8px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
-  .menubtn,.mscore,.mcount{display:none}
-  header{position:relative}
-  .mcount{position:absolute;left:50%;transform:translateX(-50%);font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .menubtn,.mscore,.mcount,.mctl{display:none}
+  .mbtn{width:58px;height:58px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);color:var(--text);display:grid;place-items:center;padding:0}
+  .mbtn svg{width:24px;height:24px}
+  .mbtn:active{transform:scale(.94);background:#3a3a3a}
+  .mbtn .i-play{display:none} .mbtn.paused .i-play{display:block} .mbtn.paused .i-pause{display:none}
   .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
         background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #000c}
   .menu[hidden]{display:none}
@@ -321,10 +323,17 @@
     footer{display:none}
     #plChip, #scoreBox, #devDot, #openSettings{display:none !important}
     .menubtn{display:grid;color:var(--text)}
-    .mcount{display:block}
-    .mscore{display:block;color:var(--muted);font-size:16px;margin-top:10px}
-    .mscore b{color:var(--text)}
-    body.m-ask .mscore{margin-top:4vh;font-size:18px}
+    .mcount{display:block;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:1px;margin-bottom:calc(var(--gap,4px) + 22px)}
+    .mctl{display:flex;gap:22px;justify-content:center;margin-top:26px}
+    .mctl[hidden]{display:none}
+    body.m-show .mcount{margin:14px 0 0}
+    body.m-show .mctl{margin-top:18px}
+    .mscore{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 20px 9px 16px;border-radius:999px;
+            background:rgba(140,240,55,.12);border:1px solid rgba(140,240,55,.35);color:var(--accent)}
+    .mscore[hidden]{display:none}
+    .mscore svg{width:24px;height:24px}
+    .mscore b{font-size:24px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+    body.m-ask .mscore{margin-top:3.5vh}
     .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
     .picker{padding:20px 16px 32px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
@@ -351,7 +360,6 @@
     <span>Blindtestify</span>
   </div>
   <div class="spacer"></div>
-  <span class="mcount" id="mCount"></span><!-- téléphone : « 5 / 50 » -->
   <button class="chip" id="plChip" title="Changer de playlist" hidden>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 6h13v2H3zm0 5h13v2H3zm0 5h9v2H3zm15-6v6.3a3 3 0 1 0 2 2.7V8h3V6h-5z"/></svg>
     <span id="plChipName">Playlist</span>
@@ -467,12 +475,26 @@
       <!-- micro sous la pochette et les infos ; l'anneau autour suit le volume capté et se vide
            dans le sens des aiguilles d'une montre avec le temps restant -->
       <div class="answer">
+        <div class="mcount" id="mCount"></div><!-- téléphone : « 5 / 50 » -->
         <button class="mic" id="micBtn" title="Donner ta réponse au micro (Entrée)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3 21 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <span id="micLabel">Répondre</span>
         </button>
         <div class="heard" id="heard"></div>
-        <div class="mscore" id="mScore" hidden></div>
+        <!-- téléphone : pause / lecture et « je passe », sous le micro -->
+        <div class="mctl" id="mCtl">
+          <button class="mbtn" id="mPlay" title="Pause / lecture" aria-label="Pause">
+            <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h3.6v15H6.5zm7.4 0h3.6v15h-3.6z"/></svg>
+            <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/></svg>
+          </button>
+          <button class="mbtn" id="mPass" title="Je passe" aria-label="Je passe">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.2v13.6a.8.8 0 0 0 1.2.7L15 13.2V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.8L5.2 4.5A.8.8 0 0 0 4 5.2z" transform="translate(1.5 0)"/></svg>
+          </button>
+        </div>
+        <div class="mscore" id="mScore" hidden>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3.5a.5.5 0 0 1 .5.5V8a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 15.9V19h3.5v2h-9v-2H11v-3.1a5 5 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5.5a.5.5 0 0 1 .5-.5H7zm0 4H5v1a2.5 2.5 0 0 0 2 2.45zm10 0v3.45A2.5 2.5 0 0 0 19 8V7z"/></svg>
+          <b id="mScorePct">—</b>
+        </div>
       </div>
 
       <div class="endbox" id="endBox" hidden>
@@ -1516,7 +1538,9 @@ function updateScore(){
   const on = !box.hidden && !!current, st2 = gameStats();
   $('#mCount').textContent = on ? (hIdx + 1) + ' / ' + (endless() ? tracks.length : roundsTotal()) : '';
   const ms = $('#mScore'); ms.hidden = !on;
-  ms.textContent = 'Score : ' + (st2.max ? st2.pct + ' %' : '—');
+  $('#mScorePct').textContent = st2.max ? st2.pct + ' %' : '—';
+  ms.title = 'Score : ' + (st2.max ? st2.pct + ' % de réussite' : 'pas encore de réponse');
+  $('#mCtl').hidden = !on;
   statsSave();
 }
 // Réussite : points marqués / points possibles, sur les morceaux terminés (réponse donnée, ou dévoilée).
@@ -1915,7 +1939,10 @@ function say(parts){
     // l'app Spotify, qui s'endort ensuite en arrière-plan et ne joue plus le morceau suivant. Verdict à l'écran.
     // (Extraits Deezer : la musique sort de la page, la voix est de retour.)
     if (IOS && REMOTE()) return resolve();
+    if (IOS) elog('voix demandée (état : ' + (speechSynthesis.paused ? 'en pause' : speechSynthesis.speaking ? 'occupée' : speechSynthesis.pending ? 'file d\'attente' : 'libre') + ')');
     if (!IOS || speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    // iPhone : l'ouverture du micro peut laisser la voix « en pause » ; ce qu'on lui donne attend alors sans fin
+    if (IOS) try { speechSynthesis.resume(); } catch {}
     ear.speaking = true; // l'écoute continue : « tais-toi », « stop », « next » coupent l'annonce
     // télécommande : Spotify est mis en pause pendant l'annonce (le téléphone ne mélange pas bien les deux sons)
     // Sauf sur iPhone : l'app Spotify mise en pause en arrière-plan est endormie par iOS et ne repart plus
@@ -1963,6 +1990,7 @@ function say(parts){
       u.onerror = ev => { elog('voix muette : ' + (ev.error || 'erreur'), 'err'); if (--left <= 0) finish(); };
       speechSynthesis.speak(u);
     }
+    if (IOS) setTimeout(() => { try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch {} }, 60);
   });
 }
 function trackLang(t){ return settings.speechLang === 'auto' ? speechLangFor(t) : (looksFrench(cleanTitle(t.name)) ? 'fr-FR' : 'en-US'); }
@@ -3329,6 +3357,7 @@ function renderPlay(){
   const playing = pState && !pState.paused;
   $('#icPlay').style.display = playing ? 'none' : '';
   $('#icPause').style.display = playing ? '' : 'none';
+  const mp = $('#mPlay'), pz = isPaused(); mp.classList.toggle('paused', pz); mp.setAttribute('aria-label', pz ? 'Lecture' : 'Pause');
 }
 
 // Boucle : progression + compte à rebours (qui ne tourne que pendant la lecture)
@@ -3446,6 +3475,7 @@ $('#voiceTest').onclick = () => {
   u.onstart = () => { started = true; };
   u.onend = () => toast('Voix OK.');
   u.onerror = ev => toast('La voix a échoué : ' + (ev.error || 'erreur inconnue'), true);
+  try { speechSynthesis.resume(); } catch {}
   speechSynthesis.speak(u); ear.ttsUnlocked = true;
   setTimeout(() => { if (!started) toast('Rien ne se lance : vérifie le bouton silencieux de l\'iPhone (sur le côté) et le volume.', true); }, 2500);
 };
@@ -3473,6 +3503,8 @@ $('#startBtn').onclick = async () => { initMediaKeys(); if (settings.handsFree) 
 $('#againBtn').onclick = async () => { initMediaKeys(); resetGame(); if (settings.handsFree) earStart(); await player?.activateElement?.(); next(); };
 $('#otherPlBtn').onclick = showPicker;
 $('#playBtn').onclick = () => togglePlay();
+$('#mPlay').onclick = async () => { await togglePlay(); renderPlay(); };
+$('#mPass').onclick = () => { initMediaKeys(); if (ear.ptt) pttCancel(); runCommand('pass'); };
 $('#nextBtn').onclick = () => { initMediaKeys(); next(); };
 $('#prevBtn').onclick = () => { initMediaKeys(); prev(); };
 $('#shuffleBtn').onclick = toggleShuffle;
