@@ -1184,7 +1184,9 @@ function remoteAwake(){
 // iPhone qui joue lui-même la musique (app Spotify) : iOS coupe Spotify dès qu'une page ouvre le micro.
 // → le micro reste fermé pendant la musique ; on appuie sur le bouton pour répondre (la musique s'arrête),
 //   et il se referme dès la fin de la phrase pour que Spotify puisse rejouer.
-const PTT = () => IOS && (player instanceof PreviewPlayer || (player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType))));
+// « Appuyer pour répondre » sur iPhone : toujours avec l'app Spotify (iOS la coupe dès que la page ouvre le micro) ;
+// avec les extraits Deezer, seulement si « Mains libres » est décoché (sinon le micro écoute en permanence, comme sur PC)
+const PTT = () => IOS && ((player instanceof PreviewPlayer && !settings.handsFree) || (player instanceof RemotePlayer && (!player.devType || /smartphone|tablet/i.test(player.devType))));
 
 /* ===================== Extraits Deezer (iPhone) =====================
    Sur iPhone, Spotify ne joue pas dans une page web. La page joue donc elle-même l'extrait de 30 s du
@@ -1345,7 +1347,7 @@ function silentWavUrl(){
 // la voix des annonces doit être « débloquée » par un geste de l'utilisateur (iPhone)
 function ttsUnlock(){
   if (ear.ttsUnlocked || !('speechSynthesis' in window)) return;
-  ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch {}
+  ear.ttsUnlocked = true; try { const u = new SpeechSynthesisUtterance('ok'); u.volume = 0; u.rate = 2; speechSynthesis.speak(u); elog('voix débloquée'); } catch {}
 }
 function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une action de l'utilisateur)
   if (REMOTE() || PREVIEW()) { // télécommande : pas de son silencieux ; extraits : la page joue déjà le son (sur téléphone, il couperait l'app Spotify)
@@ -1867,7 +1869,7 @@ function say(parts){
     // l'app Spotify, qui s'endort ensuite en arrière-plan et ne joue plus le morceau suivant. Verdict à l'écran.
     // (Extraits Deezer : la musique sort de la page, la voix est de retour.)
     if (IOS && REMOTE()) return resolve();
-    speechSynthesis.cancel();
+    if (!IOS || speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
     ear.speaking = true; // l'écoute continue : « tais-toi », « stop », « next » coupent l'annonce
     // télécommande : Spotify est mis en pause pendant l'annonce (le téléphone ne mélange pas bien les deux sons)
     // Sauf sur iPhone : l'app Spotify mise en pause en arrière-plan est endormie par iOS et ne repart plus
@@ -1903,9 +1905,11 @@ function say(parts){
     parts = merged; left = parts.length;
     for (const p of parts) {
       const u = new SpeechSynthesisUtterance(p.text);
-      u.lang = p.lang; const v = multi || pickVoice(p.lang.slice(0, 2)); if (v) u.voice = v;
-      u.rate = 1.03; u.volume = settings.voiceVol;
-      u.onend = u.onerror = () => { if (--left <= 0) finish(); };
+      u.lang = p.lang; const v = IOS ? null : multi || pickVoice(p.lang.slice(0, 2)); if (v) u.voice = v;
+      u.rate = 1.03; u.volume = IOS ? 1 : settings.voiceVol;
+      if (IOS) u.onstart = () => elog('voix : « ' + p.text.slice(0, 40) + ' »');
+      u.onend = () => { if (--left <= 0) finish(); };
+      u.onerror = ev => { elog('voix muette : ' + (ev.error || 'erreur'), 'err'); if (--left <= 0) finish(); };
       speechSynthesis.speak(u);
     }
   });
@@ -2269,7 +2273,9 @@ const vadOpen = () => ear.on && !ear.busy && !ear.speaking && !userPaused && !!c
 function vadSpeechStart(){
   if (!vadOpen()) return;
   vadS.inSpeech = true; vadS.accepted = false;
-  if (ear.ptt || voiceLoud(700)) vadAccept(); // bouton appuyé : c'est forcément toi ; sinon : accepté dès que l'anneau passe à l'orange (voir le niveau du micro)
+  // iPhone avec les extraits : l'annulation d'écho d'iOS retire déjà la musique jouée par la page, et le niveau
+  // « orange » est réglé pour un ordinateur → la voix repérée par le détecteur suffit
+  if (ear.ptt || voiceLoud(700) || (IOS && player instanceof PreviewPlayer)) vadAccept(); // bouton appuyé : c'est forcément toi ; sinon : accepté dès que l'anneau passe à l'orange (voir le niveau du micro)
 }
 function vadAccept(){
   if (vadS.accepted || !vadOpen()) return;
@@ -2603,7 +2609,7 @@ function pttRelease(phrase){ // le micro est rendu à l'iPhone ; l'analyse de la
       micRelease();
       for (const c of audioCtxs) if (c.state === 'running') c.suspend().catch(() => {});
     }
-    if (phrase) setTimeout(() => { if (voicePaused && !userPaused) { elog('micro rendu : Spotify relancé pendant l\'analyse (sinon iOS l\'endort)'); voiceResume(); } }, 150);
+    if (phrase && player instanceof RemotePlayer) setTimeout(() => { if (voicePaused && !userPaused) { elog('micro rendu : Spotify relancé pendant l\'analyse (sinon iOS l\'endort)'); voiceResume(); } }, 150);
   });
   renderAnswer();
 }
@@ -3014,7 +3020,7 @@ async function levelStart(){
     if (lvl.hist.length >= 40) {
       const loud = lvl.hist.filter(v => v > LOUD).length / lvl.hist.length > 0.7;
       if (loud !== lvl.warn) { lvl.warn = loud; $('#loudWarn').hidden = !loud; }
-      if (loud && Date.now() - lvl.warnedAt > 90000) {
+      if (loud && !IOS && Date.now() - lvl.warnedAt > 90000) { // iPhone : message écrit seulement (la voix y met la musique en pause)
         lvl.warnedAt = Date.now();
         say([{ text: 'Attention, la musique est trop forte pour le micro. Baisse un peu le volume.', lang: 'fr-FR' }]);
       }
