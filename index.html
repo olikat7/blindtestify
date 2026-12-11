@@ -44,12 +44,15 @@
   .mbtn{width:52px;height:52px;border:none;background:none;color:#fff;display:grid;place-items:center;padding:0;border-radius:50%}
   .mbtn svg{width:28px;height:28px}
   .mbtn:active{transform:scale(.92);opacity:.7}
-  #mPlay{width:60px;height:60px;background:#fff;color:#000}
-  #mPlay svg{width:26px;height:26px}
+  #mPlay{width:68px;height:68px;background:#fff;color:#000}
+  #mPlay svg{width:30px;height:30px}
+  .mbtn svg{width:32px;height:32px}
   .mbtn .i-play{display:none} .mbtn.paused .i-play{display:block} .mbtn.paused .i-pause{display:none}
   .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
         background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #000c}
   .menu[hidden]{display:none}
+  .menu.game{top:calc(env(safe-area-inset-top) + 54px)}
+  .gtop{display:none}
   .menu button{background:none;border:none;color:var(--text);text-align:left;padding:13px 16px;border-radius:9px;font-size:16px}
   .menu button:active,.menu button:hover{background:#ffffff14}
   .iconbtn:hover{color:var(--text);background:var(--panel2)}
@@ -328,16 +331,34 @@
     #plChip, #scoreBox, #devDot, #openSettings{display:none !important}
     .menubtn{display:grid;color:var(--text)}
     .mcount{display:block;font-size:15px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:1px;margin-bottom:calc(var(--gap,4px) + 22px)}
-    .mctl{display:flex;gap:30px;align-items:center;justify-content:center;margin-top:26px}
-    .mctl[hidden]{display:none}
+    body.m-ask .mctl, body.m-show .mctl{display:flex;gap:44px;align-items:center;justify-content:center;flex:none;
+      padding:10px 0 calc(22px + env(safe-area-inset-bottom))}
+    .mctl[hidden]{display:none !important}
+    #mPrev:disabled{opacity:.3}
     body.m-show .mcount{margin:14px 0 0}
-    body.m-show .mctl{margin-top:18px}
     .mscore{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 20px 9px 16px;border-radius:999px;
             background:rgba(140,240,55,.12);border:1px solid rgba(140,240,55,.35);color:var(--accent)}
     .mscore[hidden]{display:none}
     .mscore svg{width:24px;height:24px}
     .mscore b{font-size:24px;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
     body.m-ask .mscore{margin-top:3.5vh}
+    /* en partie : l'écran entier pour le jeu, sans l'en-tête ; en haut, une flèche (menu) et le nom de la playlist */
+    body.m-ask, body.m-show{grid-template-rows:minmax(0,1fr)} /* en-tête et lecteur masqués : le jeu seul */
+    body.m-ask header, body.m-show header{display:none}
+    body.m-ask main, body.m-show main{background:linear-gradient(180deg,#2c3f1d 0%,#1e2a15 30%,#151a12 55%,#121212 80%)}
+    body.m-ask .gtop, body.m-show .gtop{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;
+      padding:calc(env(safe-area-inset-top) + 6px) 10px 4px}
+    .gback{width:46px;height:46px;border:none;background:none;color:#fff;display:grid;place-items:center;padding:0;flex:none}
+    .gback svg{width:28px;height:28px}
+    .gback:active{opacity:.6}
+    .gtitle{flex:1;text-align:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+    body.m-ask #vGame, body.m-show #vGame{display:flex;flex-direction:column;min-height:100%}
+    body.m-ask #vGame{height:100%}
+    body.m-ask .stage, body.m-show .stage{flex:1}
+    body.m-ask .stage{height:auto;min-height:0}
+    body.m-ask .stage, body.m-show .stage{background:none}
+    body.m-ask .toast, body.m-show .toast{top:calc(env(safe-area-inset-top) + 60px)}
     .pl-tools input[type=search]{min-width:0;flex:1 1 100%}
     .picker{padding:20px 16px 32px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
@@ -446,6 +467,16 @@
 
   <!-- Jeu -->
   <section class="view" id="vGame">
+    <!-- téléphone, en partie : écran plein (comme le lecteur de Spotify) ; la flèche ouvre le menu -->
+    <div class="gtop" id="gTop">
+      <button class="gback" id="gBack" title="Retour à l'accueil (quitter la partie)" aria-label="Accueil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+      </button>
+      <b class="gtitle" id="gTitle"></b>
+      <button class="gback" id="gMore" title="Changer de playlist, réglages" aria-label="Plus">
+        <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+      </button>
+    </div>
     <div class="stage" id="stage">
       <div class="welcome" id="welcome">
         <h2 id="welcomeTitle">Playlist prête</h2>
@@ -485,19 +516,6 @@
           <span id="micLabel">Répondre</span>
         </button>
         <div class="heard" id="heard"></div>
-        <!-- téléphone : pause / lecture et « je passe », sous le micro -->
-        <div class="mctl" id="mCtl">
-          <button class="mbtn" id="mHome" title="Retour à l'accueil (quitter la partie)" aria-label="Accueil">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.6a1 1 0 0 1-.7 1.7H19V20a1 1 0 0 1-1 1h-3.5v-5.5h-5V21H6a1 1 0 0 1-1-1v-7.4H4a1 1 0 0 1-.7-1.7z"/></svg>
-          </button>
-          <button class="mbtn" id="mPlay" title="Pause / lecture" aria-label="Pause">
-            <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h3.6v15H6.5zm7.4 0h3.6v15h-3.6z"/></svg>
-            <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/></svg>
-          </button>
-          <button class="mbtn" id="mPass" title="Je passe" aria-label="Je passe">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.2v13.6a.8.8 0 0 0 1.2.7L15 13.2V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.8L5.2 4.5A.8.8 0 0 0 4 5.2z" transform="translate(1.5 0)"/></svg>
-          </button>
-        </div>
         <div class="mscore" id="mScore" hidden>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3.5a.5.5 0 0 1 .5.5V8a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 15.9V19h3.5v2h-9v-2H11v-3.1a5 5 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5.5a.5.5 0 0 1 .5-.5H7zm0 4H5v1a2.5 2.5 0 0 0 2 2.45zm10 0v3.45A2.5 2.5 0 0 0 19 8V7z"/></svg>
           <b id="mScorePct">—</b>
@@ -513,6 +531,19 @@
           <button class="btn ghost" id="otherPlBtn">Changer de playlist</button>
         </div>
       </div>
+    </div>
+    <!-- téléphone, en bas : précédent (revoir la réponse d'avant), pause / lecture, suivant (« je passe ») -->
+    <div class="mctl" id="mCtl" hidden>
+      <button class="mbtn" id="mPrev" title="Revoir la réponse du morceau précédent" aria-label="Précédent">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 5.2v13.6a.8.8 0 0 1-1.2.7L9 13.2V18a1 1 0 0 1-2 0V6a1 1 0 0 1 2 0v4.8l9.8-6.3a.8.8 0 0 1 1.2.7z" transform="translate(-1.5 0)"/></svg>
+      </button>
+      <button class="mbtn" id="mPlay" title="Pause / lecture" aria-label="Pause">
+        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h3.6v15H6.5zm7.4 0h3.6v15h-3.6z"/></svg>
+        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/></svg>
+      </button>
+      <button class="mbtn" id="mPass" title="Suivant (je passe)" aria-label="Suivant">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.2v13.6a.8.8 0 0 0 1.2.7L15 13.2V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.8L5.2 4.5A.8.8 0 0 0 4 5.2z" transform="translate(1.5 0)"/></svg>
+      </button>
     </div>
   </section>
 </main>
@@ -1551,7 +1582,7 @@ function updateScore(){
   const ms = $('#mScore'); ms.hidden = !on;
   $('#mScorePct').textContent = pts; // en points : un point par élément trouvé (titre, artiste…)
   ms.title = 'Score : ' + pts + ' point' + (pts > 1 ? 's' : '') + (st2.max ? ' (' + st2.pct + ' % de réussite)' : '');
-  $('#mCtl').hidden = !on;
+  $('#mCtl').hidden = !on; $('#mPrev').disabled = hIdx <= 0;
   statsSave();
 }
 // Réussite : points marqués / points possibles, sur les morceaux terminés (réponse donnée, ou dévoilée).
@@ -1742,6 +1773,7 @@ function gameLayout(){
   const on = MOBILE && !!current && $('#endBox').hidden;
   const shown = on && (current.answered || allRevealed());
   document.body.classList.toggle('m-ask', on && !shown);
+  $('#gTitle').textContent = playlist?.name || '';
   document.body.classList.toggle('m-show', shown);
 }
 function applyMask(){
@@ -3500,13 +3532,18 @@ $('#logoutBtn').onclick = logout;
 $('#plChip').onclick = showPicker;
 // menu ☰ (téléphone)
 const menuClose = () => { $('#menu').hidden = true; };
-$('#menuBtn').onclick = ev => { ev.stopPropagation(); const m = $('#menu'); m.hidden = !m.hidden; $('#mQuit').hidden = !(current || history_.length) || !$('#endBox').hidden; };
+const menuOpen = (ev, game) => { ev.stopPropagation(); const m = $('#menu'); m.classList.toggle('game', !!game); m.hidden = !m.hidden; $('#mQuit').hidden = !(current || history_.length) || !$('#endBox').hidden; };
+document.body.append($('#menu')); // hors de l'en-tête : il reste visible quand l'en-tête est masqué (partie en plein écran)
+$('#menuBtn').onclick = ev => menuOpen(ev, false);
+$('#gMore').onclick = ev => menuOpen(ev, true);
+$('#gBack').onclick = () => $('#mQuit').onclick();
 document.addEventListener('click', ev => { if (!$('#menu').hidden && !ev.target.closest('#menu')) menuClose(); });
 $('#mPlaylist').onclick = () => { menuClose(); if (current) musicPause(); showPicker(); };
 $('#mSettings').onclick = () => { menuClose(); openSettings(); };
 $('#mQuit').onclick = () => { // fin de la partie : le morceau en cours, pas encore joué jusqu'au bout, ne compte pas
   menuClose();
-  if (current && !entryDone(current)) { history_.pop(); hIdx = history_.length - 1; }
+  const live = history_[history_.length - 1]; // (même si tu regardes la réponse d'un morceau précédent)
+  if (live && !entryDone(live)) { history_.pop(); hIdx = history_.length - 1; }
   if (history_.length) showEnd(); else { gameHalt(); current = null; resetGame(); }
 };
 $('#voiceTest').onclick = () => {
@@ -3546,9 +3583,29 @@ $('#startBtn').onclick = async () => { if (whWait()) return; initMediaKeys(); if
 $('#againBtn').onclick = async () => { if (whWait()) return; initMediaKeys(); resetGame(); if (settings.handsFree) earStart(); await player?.activateElement?.(); next(); };
 $('#otherPlBtn').onclick = showPicker;
 $('#playBtn').onclick = () => togglePlay();
-$('#mPlay').onclick = async () => { await togglePlay(); renderPlay(); };
-$('#mHome').onclick = () => $('#mQuit').onclick();
-$('#mPass').onclick = () => { initMediaKeys(); if (ear.ptt) pttCancel(); runCommand('pass'); };
+$('#mPlay').onclick = async () => { if (viewingPast()) { initMediaKeys(); goLive(); renderPlay(); return; } await togglePlay(); renderPlay(); };
+// Téléphone : « précédent » = revoir l'écran de réponse d'un morceau déjà joué (le morceau en cours se met en pause) ;
+// depuis là, « suivant » avance d'un écran, et lecture / suivant ramènent au morceau en cours, là où il s'était arrêté
+const liveIdx = () => history_.length - 1;
+const viewingPast = () => hIdx < liveIdx();
+function showEntry(i){ hIdx = i; current = history_[i]; remaining = current.remaining || 0; renderTrack(); }
+function goLive(){
+  showEntry(liveIdx());
+  if (current.answered || allRevealed()) next(); // le morceau en cours avait déjà sa réponse : on passe au suivant
+  else musicResume();
+}
+$('#mPrev').onclick = () => {
+  if (hIdx <= 0) return;
+  initMediaKeys();
+  if (ear.ptt) { clearTimeout(ear.pttTimer); pttRelease(); }
+  if (!viewingPast()) musicPause();
+  showEntry(hIdx - 1); renderPlay();
+};
+$('#mPass').onclick = () => {
+  initMediaKeys();
+  if (viewingPast()) { if (hIdx + 1 === liveIdx()) goLive(); else showEntry(hIdx + 1); renderPlay(); return; }
+  if (ear.ptt) pttCancel(); runCommand('pass');
+};
 $('#nextBtn').onclick = () => { initMediaKeys(); next(); };
 $('#prevBtn').onclick = () => { initMediaKeys(); prev(); };
 $('#shuffleBtn').onclick = toggleShuffle;
