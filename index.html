@@ -696,7 +696,8 @@ for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev,
 // à garder éveillée. Le micro n'est ouvert que le temps de ta réponse (« appuie pour répondre ») : iOS ne
 // passe le son en « mode appel » que pendant ce temps-là. (Une 1re version, micro ouvert en permanence, dégradait le son.)
 if (IOS && settings.outV !== 2) { if (settings.output === 'remote') settings.output = 'auto'; settings.outV = 2; saveSettings(); }
-const PREVIEW = () => settings.output === 'preview' || (settings.output === 'auto' && IOS) || playlist?.src === 'deezer';
+// réglage jamais touché = « automatique » (la valeur n'est enregistrée qu'une fois choisie dans les Réglages)
+const PREVIEW = () => settings.output === 'preview' || ((settings.output || 'auto') === 'auto' && IOS) || playlist?.src === 'deezer';
 const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.output !== 'page' && MOBILE));
 const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
