@@ -770,10 +770,10 @@ function toast(msg, isErr){
 if (location.hostname === 'localhost') location.replace(location.href.replace('//localhost', '//127.0.0.1'));
 
 // Même adresse de retour que celle déjà déclarée dans l'app Spotify (script blindtestify.py)
-// En ligne (GitHub Pages, https://olikat7.github.io/blindtestify/) : la page elle-même sert d'adresse de retour
+// En ligne (GitHub Pages, https://olikat7.github.io/shutupandguess/) : la page elle-même sert d'adresse de retour
 // (à déclarer telle quelle dans l'app Spotify). Sur le PC (serveur.py) : /callback, comme avant.
 const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-const BASE_PATH = LOCAL ? '/' : location.pathname.replace(/[^/]*$/, ''); // ex. « /blindtestify/ »
+const BASE_PATH = LOCAL ? '/' : location.pathname.replace(/[^/]*$/, ''); // ex. « /shutupandguess/ »
 const REDIRECT_URI = LOCAL ? location.origin + '/callback' : location.origin + BASE_PATH;
 const HOME_URL = location.origin + BASE_PATH;
 const DEFAULT_CLIENT_ID = '5a11791905b6408f8cd16a76de7dd58c';
