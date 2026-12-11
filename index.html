@@ -45,7 +45,7 @@
   .mbtn svg{width:28px;height:28px}
   .mbtn:active{transform:scale(.92);opacity:.7}
   #mPlay{width:68px;height:68px;background:#fff;color:#000}
-  #mPlay svg{width:30px;height:30px}
+  #mPlay svg{width:40px;height:40px}
   .mbtn svg{width:32px;height:32px}
   .mbtn .i-play{display:none} .mbtn.paused .i-play{display:block} .mbtn.paused .i-pause{display:none}
   .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
@@ -324,8 +324,8 @@
        numéro du morceau et score côte à côte, sur une seule ligne */
     body.m-show .cover{width:min(200px,22vh);width:min(200px,22dvh)}
     body.m-show .stage{gap:10px;padding-top:4px;padding-bottom:8px}
-    body.m-show .answer{flex-direction:row;justify-content:center;align-items:center;gap:18px;margin-top:6px}
-    body.m-show .mcount{margin:0;width:110px}
+    body.m-show .answer{margin-top:6px}
+
     body.m-show .mscore{margin-top:0}
     /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
     .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
@@ -340,8 +340,8 @@
     #plChip, #scoreBox, #devDot, #openSettings{display:none !important}
     .menubtn{display:grid;color:var(--text)}
     /* progression dans la partie : une fine barre, comme la barre de lecture de Spotify */
-    .mcount{display:block;position:relative;width:min(64vw,260px);height:4px;border-radius:2px;background:rgba(255,255,255,.22);
-            overflow:hidden;margin-bottom:calc(var(--gap,4px) + 26px)}
+    body.m-ask .mcount, body.m-show .mcount{display:block;position:relative;flex:none;width:auto;height:4px;border-radius:2px;
+            background:rgba(255,255,255,.22);overflow:hidden;margin:6px 28px 4px}
     .mcount i{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:2px;transition:width .4s ease}
     body.m-ask .mctl, body.m-show .mctl{display:flex;gap:44px;align-items:center;justify-content:center;flex:none;
       padding:10px 0 calc(22px + env(safe-area-inset-bottom))}
@@ -524,7 +524,6 @@
       <!-- micro sous la pochette et les infos ; l'anneau autour suit le volume capté et se vide
            dans le sens des aiguilles d'une montre avec le temps restant -->
       <div class="answer">
-        <div class="mcount" id="mCount" role="progressbar" aria-valuemin="0"><i id="mCountFill"></i></div><!-- téléphone : où on en est dans la partie (5 / 50) -->
         <button class="mic" id="micBtn" title="Donner ta réponse au micro (Entrée)">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/><path class="slash" d="M4 3 21 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
           <span id="micLabel">Répondre</span>
@@ -547,13 +546,14 @@
       </div>
     </div>
     <!-- téléphone, en bas : précédent (revoir la réponse d'avant), pause / lecture, suivant (« je passe ») -->
+    <div class="mcount" id="mCount" role="progressbar" aria-valuemin="0"><i id="mCountFill"></i></div><!-- où on en est dans la partie (5 / 50) -->
     <div class="mctl" id="mCtl" hidden>
       <button class="mbtn" id="mPrev" title="Revoir la réponse du morceau précédent" aria-label="Précédent">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 5.2v13.6a.8.8 0 0 1-1.2.7L9 13.2V18a1 1 0 0 1-2 0V6a1 1 0 0 1 2 0v4.8l9.8-6.3a.8.8 0 0 1 1.2.7z" transform="translate(-1.5 0)"/></svg>
       </button>
       <button class="mbtn" id="mPlay" title="Pause / lecture" aria-label="Pause">
-        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 4.5h3.6v15H6.5zm7.4 0h3.6v15h-3.6z"/></svg>
-        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L9.2 4.1A.8.8 0 0 0 8 4.8z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="4" width="4.6" height="16" rx="1"/><rect x="13.9" y="4" width="4.6" height="16" rx="1"/></svg>
+        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 4.6v14.8a1 1 0 0 0 1.5.86l12-7.4a1 1 0 0 0 0-1.72l-12-7.4a1 1 0 0 0-1.5.86z" transform="translate(.4 0)"/></svg>
       </button>
       <button class="mbtn" id="mPass" title="Suivant (je passe)" aria-label="Suivant">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 5.2v13.6a.8.8 0 0 0 1.2.7L15 13.2V18a1 1 0 0 0 2 0V6a1 1 0 0 0-2 0v4.8L5.2 4.5A.8.8 0 0 0 4 5.2z" transform="translate(1.5 0)"/></svg>
