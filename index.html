@@ -3521,7 +3521,7 @@ function renderPlay(){
   const playing = pState && !pState.paused;
   $('#icPlay').style.display = playing ? 'none' : '';
   $('#icPause').style.display = playing ? '' : 'none';
-  const mp = $('#mPlay'), pz = isPaused(); mp.classList.toggle('paused', pz); mp.setAttribute('aria-label', pz ? 'Lecture' : 'Pause');
+  const mp = $('#mPlay'), pz = onAnswerScreen() ? userPaused : isPaused(); mp.classList.toggle('paused', pz); mp.setAttribute('aria-label', pz ? 'Lecture' : 'Pause');
 }
 
 // Boucle : progression + compte à rebours (qui ne tourne que pendant la lecture)
@@ -3545,11 +3545,19 @@ setInterval(() => {
   }
 }, 250);
 
+// Téléphone, écran de réponse du morceau en cours : la musique est arrêtée, mais la partie « joue » encore
+// (la voix donne la réponse, puis on enchaîne). Pause = tout se fige sur cet écran ; lecture = la partie reprend.
+const onAnswerScreen = () => MOBILE && !!current && hIdx >= history_.length - 1 && (current.answered || allRevealed());
 async function togglePlay(force){ // force : true = lecture, false = pause, rien = bascule
   initMediaKeys();
   if (!current) return next();
   if (!player) return;
   await player.activateElement?.();
+  if (onAnswerScreen()) {
+    if (force === false || (force !== true && !userPaused)) musicPause(); // voix coupée, plus d'enchaînement
+    else { musicResume(true); next(); } // la partie reprend : morceau suivant
+    return;
+  }
   if (force === true) musicResume();
   else if (force === false) musicPause();
   else if (isPaused()) musicResume();
