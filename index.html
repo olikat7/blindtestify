@@ -2026,7 +2026,7 @@ function renderAnswer(){
     mic.setAttribute('aria-label', mic.title);
     const tip = ear.on ? (vadS.listening || vadS.failed ? 'Je t\'écoute… parle' : 'Micro en préparation… attends une seconde') : ear.busy === 'analyse' ? 'Analyse…' : !wh.ready ? 'Reconnaissance vocale : chargement…'
       : !closed && ear.pttMsg ? ear.pttMsg : '';
-    if (e.answered && e.heard) showHeard(e.heard, false);
+    if (e.answered) $('#heard').textContent = ''; // ta réponse n'est pas réaffichée en dessous
     else if (tip || !e.heard) $('#heard').textContent = tip;
   } else if (hf) {
     mic.className = 'mic ear' + (!ear.on ? ' off' : ear.busy === 'analyse' ? ' busy' : ear.busy ? ' hold' : '');
@@ -2039,13 +2039,13 @@ function renderAnswer(){
     mic.setAttribute('aria-label', mic.title);
     $('#micLabel').textContent = !ear.on ? 'Micro coupé'
       : useWhisper() ? 'À l\'écoute (Whisper)' : useHybrid() ? 'À l\'écoute (hybride)' : settings.engine !== 'chrome' && wh.loading ? (SR ? 'À l\'écoute (Chrome, Whisper charge…)' : 'Whisper charge…') : 'À l\'écoute';
-    if (e.answered && e.heard) showHeard(e.heard, false);
-    else if (!e.answered && !ear.ducked) $('#heard').textContent = '';
+    if (e.answered) $('#heard').textContent = '';
+    else if (!ear.ducked) $('#heard').textContent = '';
   } else {
   mic.disabled = !listening && (e.answered || allRevealed());
   mic.className = 'mic ear' + (listening ? ' talk' : mic.disabled ? ' hold' : '');
   $('#micLabel').textContent = listening ? 'J\'écoute… (Entrée pour valider)' : e.answered ? 'Réponse donnée' : allRevealed() ? 'Trop tard' : 'Répondre';
-  if (!listening) $('#heard').textContent = e.heard ? '« ' + e.heard + ' »' : '';
+  if (!listening) $('#heard').textContent = ''; // ta réponse n'est pas réaffichée en dessous
   }
   const mc = mic.classList;
   $('#typedIn').placeholder = mc.contains('talk') ? 'Je t\'écoute… parle' : ear.busy === 'analyse' ? 'Analyse de ta réponse…'
