@@ -43,7 +43,7 @@
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
-  input{font:inherit}
+  input, select, textarea, optgroup, option, kbd, code, pre{font:inherit} /* même police partout, listes et champs compris */
   a{color:var(--accent-text)}
 
   /* ---------- header ---------- */
@@ -231,7 +231,7 @@
   .meter{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:12px;max-width:260px}
   .meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
   .meter i.hot{background:var(--warn)}
-  .earlog{margin-top:12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:520px}
+  .earlog{margin-top:12px;font-size:13px;line-height:1.5;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:520px}
   .earlog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .earlog .act{color:var(--accent)}
   .earlog .err{color:var(--danger)}
@@ -474,6 +474,8 @@
   .swfoot button:first-child{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 </style>
 <script>/* thème choisi dans le nuancier : appliqué avant l'affichage */
+// une fois : on oublie l'ancienne police du texte, pour que tout le site prenne la police du titre
+try { if (localStorage.getItem('bt_textv') !== '1') { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); delete t['--text-font']; localStorage.setItem('bt_theme', JSON.stringify(t)); localStorage.removeItem('bt_font_text'); localStorage.setItem('bt_textv', '1'); } } catch {}
 try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) if (/^--(bg|text|accent|on-accent|brand-font|brand-weight|brand-scale|text-font)$/.test(k)) document.documentElement.style.setProperty(k, t[k]); } catch {}
 for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localStorage.getItem(k) || 'null'); // polices choisies dans le nuancier
   if (f && f.name && !f.local) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
