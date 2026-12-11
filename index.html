@@ -197,11 +197,16 @@
   /* décompte, comme sur Deezer : un grand cercle qui se vide (sens horaire), les secondes restantes au centre */
   .cd{--cd:min(150px,17vh);position:relative;width:var(--cd);height:var(--cd);display:grid;place-items:center;flex:none}
   .cd svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
-  .cd circle{fill:none;stroke-width:9}
+  .cd circle{fill:none;stroke-width:3.5} /* anneau fin */
   .cd .cd-bg{stroke:var(--track)}
   .cd .cd-fg{stroke:var(--text);stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .26s linear}
   .cd b{font-size:calc(var(--cd) * .38);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
   .cd.low .cd-fg{stroke:var(--danger)} .cd.low b{color:var(--danger)} /* 5 dernières secondes */
+  body.d-ask .cover, body.d-ask .meta > .label, body.d-ask .meta > .vrow{display:none}
+  body.d-ask .meta{flex:1 1 100%;min-width:0}
+  body.d-ask .stage{align-content:center;align-items:center}
+  body.d-ask .answer{margin-top:0;gap:34px}
+  body.d-ask .cd{--cd:min(340px,46vh)}
   .heard{color:var(--muted);font-style:italic;min-width:0}
   .heard:empty{display:none}
   .heard.ignored{color:var(--muted)}
@@ -1940,6 +1945,8 @@ function gameLayout(){
   document.body.classList.toggle('m-ask', on && !shown);
   $('#gTitle').textContent = playlist?.name || '';
   document.body.classList.toggle('m-show', shown);
+  // ordinateur, morceau à deviner : ni pochette ni infos floutées, seulement le décompte (très grand) et le champ
+  document.body.classList.toggle('d-ask', !MOBILE && !!current && $('#endBox').hidden && !current.answered && !allRevealed());
 }
 function applyMask(){
   gameLayout();
