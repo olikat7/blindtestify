@@ -1351,7 +1351,7 @@ function initMediaKeys(){ // à appeler lors d'un clic (le navigateur exige une 
   if (REMOTE() || PREVIEW()) { // télécommande : pas de son silencieux ; extraits : la page joue déjà le son (sur téléphone, il couperait l'app Spotify)
     // iPhone : la voix est débloquée à l'appui sur le micro (Spotify est alors coupé de toute façon) ;
     // la débloquer ici, au lancement, coupait la musique que tu venais de lancer dans Spotify
-    if (!IOS) ttsUnlock();
+    if (!IOS || PREVIEW()) ttsUnlock(); // extraits : la musique est dans la page, rien à couper
     return;
   }
   if (!silentAudio) {
@@ -1865,14 +1865,16 @@ function say(parts){
     if (!settings.voice || !('speechSynthesis' in window) || !parts.length) return resolve();
     // iPhone qui joue la musique dans l'app Spotify : PAS d'annonce vocale. Sur iPhone, la voix de la page coupe
     // l'app Spotify, qui s'endort ensuite en arrière-plan et ne joue plus le morceau suivant. Verdict à l'écran.
-    if (IOS && (REMOTE() || PREVIEW())) return resolve();
+    // (Extraits Deezer : la musique sort de la page, la voix est de retour.)
+    if (IOS && REMOTE()) return resolve();
     speechSynthesis.cancel();
     ear.speaking = true; // l'écoute continue : « tais-toi », « stop », « next » coupent l'annonce
     // télécommande : Spotify est mis en pause pendant l'annonce (le téléphone ne mélange pas bien les deux sons)
     // Sauf sur iPhone : l'app Spotify mise en pause en arrière-plan est endormie par iOS et ne repart plus
     // (« s'est endormie » dès le 2e morceau). La voix parle par-dessus ; iOS baisse ou coupe Spotify le temps
     // de l'annonce, puis le laisse reprendre de lui-même.
-    const remotePause = player instanceof RemotePlayer && !IOS && !isPaused() && !voicePaused && !!(pState && !pState.paused);
+    // Extraits sur iPhone : une page ne peut pas baisser le son → la musique est mise en pause pendant l'annonce
+    const remotePause = ((player instanceof RemotePlayer && !IOS) || player?.noVolume) && !isPaused() && !voicePaused && !!(pState && !pState.paused);
     if (remotePause) { ear.sayPaused = true; player.pause(); }
     else player?.setVolume(settings.volume * 0.04); // la musique est presque coupée pendant que la voix parle
     let left = parts.length, finished = false;
@@ -1972,7 +1974,9 @@ async function afterRound(e, why){
     // le micro reste fermé jusqu'au morceau suivant (il rouvre quand la musique démarre)
     // iPhone en télécommande : pas d'annonce vocale → la réponse reste affichée 5 s (la musique continue,
     // donc Spotify ne s'endort pas) ; autre télécommande : enchaînement rapide après l'annonce
-    const wait = IOS && (player instanceof RemotePlayer || player instanceof PreviewPlayer) ? 5000 : player instanceof RemotePlayer ? 400 : 1500;
+    // iPhone avec les extraits : sans voix, la réponse reste aussi affichée 5 s ; avec la voix, 2 s après l'annonce
+    const quiet = IOS && (player instanceof RemotePlayer || (player instanceof PreviewPlayer && !settings.voice));
+    const wait = quiet ? 5000 : player instanceof RemotePlayer ? 400 : IOS ? 2000 : 1500;
     autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
 }
@@ -2551,6 +2555,7 @@ function pttStart(){
   if (ear.on || ear.busy || !current || current.answered || allRevealed() || !$('#endBox').hidden) return;
   if (!wh.ready) { toast(wh.failed ? 'La reconnaissance vocale n\'a pas pu démarrer sur ce téléphone.' : 'La reconnaissance vocale se charge encore, réessaie dans un instant.', true); return; }
   ear.ptt = true; ear.pttMsg = '';
+  if (PREVIEW()) ttsUnlock(); // la 1re annonce n'est entendue sur iPhone que si la voix a été débloquée par un toucher
   // tu appuies pour parler : une annonce en cours (ou restée « bloquée » par iOS) ne doit pas fermer l'écoute
   if (ear.speaking) { try { speechSynthesis.cancel(); } catch {} ear.sayId = (ear.sayId || 0) + 1; ear.speaking = false; ear.sayPaused = false; }
   voiceStop(); // iOS couperait Spotify de toute façon en ouvrant le micro
