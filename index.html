@@ -11,8 +11,8 @@
 <style>
   /* couleurs : 3 de base (fond, texte, boutons) ; tout le reste en découle (le nuancier change les 3 en direct) */
   :root{
-    --bg:#ffffff; --text:#16161a; --accent:#8cf037;
-    --on-accent:#111111; /* icône / texte sur les boutons : noir ou blanc selon la couleur des boutons (calculé par le nuancier) */
+    --bg:#faf7f0; --text:#222222; --accent:#000000;
+    --on-accent:#ffffff; /* icône / texte sur les boutons : noir ou blanc selon la couleur des boutons (calculé par le nuancier) */
     --danger:#e5484d; --warn:#f59e0b;
     /* dérivées : suivent les 3 couleurs ci-dessus */
     --panel:color-mix(in srgb, var(--text) 4%, var(--bg));
@@ -26,13 +26,25 @@
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
     --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
+    /* feuille de brouillon : petits carreaux bleutés + marge rouge (comme une copie de blind test) */
+    --rule:color-mix(in srgb, #3b6fd8 13%, transparent);
+    --margin:color-mix(in srgb, #e5484d 38%, transparent);
+    --hand:var(--brand-font,'Nanum Pen Script',cursive);
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
   }
   *{box-sizing:border-box}
+  /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
+  .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
+  .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
+  .paper s{text-decoration-thickness:2px}
+  .paper .c{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid currentColor;border-radius:50%}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
-  body{background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  body{background-color:var(--bg);color:var(--text);
+       background-image:linear-gradient(90deg, transparent 52px, var(--margin) 52px, var(--margin) 54px, transparent 54px),
+         linear-gradient(var(--rule) 1px, transparent 1px), linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+       background-size:100% 100%, 20px 20px, 20px 20px;font:15px/1.45 var(--text-font, system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
@@ -40,7 +52,7 @@
   a{color:var(--accent-text)}
 
   /* ---------- header ---------- */
-  header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:transparent}
   /* Nanum Pen Script : écriture au feutre, plus petite à taille égale, d'où la taille plus grande */
   .brand{font-family:var(--brand-font,'Nanum Pen Script',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,1));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
@@ -103,8 +115,8 @@
 
   /* ---------- cards / forms ---------- */
   .center{max-width:620px;margin:48px auto;padding:0 20px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px}
-  .card h1{margin:0 0 6px;font-size:24px}
+  .card{background:color-mix(in srgb, var(--bg) 88%, transparent);border:1px solid var(--line);border-radius:14px;padding:26px}
+  .card h1{margin:0 0 6px;font:var(--brand-weight,400) 36px/1.1 var(--hand)}
   .card p{color:var(--muted)}
   .steps{padding-left:20px;color:var(--muted)} .steps li{margin:8px 0} .steps b{color:var(--text)}
   code.copy{display:inline-block;background:var(--panel2);border:1px solid var(--line);padding:3px 8px;border-radius:6px;color:var(--text);cursor:pointer}
@@ -118,7 +130,7 @@
 
   /* ---------- playlist picker ---------- */
   .picker{padding:28px 28px 40px}
-  .picker h2{margin:0 0 4px}
+  .picker h2{margin:0 0 4px;font:var(--brand-weight,400) 38px/1.1 var(--hand)}
   .picker .sub{color:var(--muted);margin:0 0 18px}
   .pl-tools{display:flex;gap:10px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
   .pl-tools input[type=search]{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;min-width:240px}
@@ -146,7 +158,7 @@
   /* « Titre » aligné sur le haut de la pochette, et tout ancré en haut : la pochette ne bouge plus
      quand la réponse apparaît (avant, le bloc se recentrait verticalement et la pochette glissait de quelques pixels) */
   .stage{min-height:100%;display:flex;align-items:flex-start;align-content:flex-start;justify-content:center;gap:24px 48px;padding:28px 32px 16px;flex-wrap:wrap;
-         background:linear-gradient(180deg, var(--panel2) 0%, var(--bg) 70%)}
+         background:none}
   /* écran d'accueil et écran de fin : toujours centrés */
   .stage:has(> .welcome:not([hidden])), .stage:has(> .endbox:not([hidden])){align-items:center;align-content:center}
   .cover{width:min(380px,70vw,40vh);aspect-ratio:1;border-radius:12px;overflow:hidden;border:none;padding:0;background:var(--panel2);
@@ -195,13 +207,13 @@
   .heard{color:var(--muted);font-style:italic;min-width:0}
   .heard:empty{display:none} /* rien d'entendu : pas d'espace vide entre le micro et le champ écrit */
   /* réponse écrite (PC et téléphone) : un seul champ libre sous le micro ; 16 px au moins, sinon l'iPhone zoome sur le champ */
-  .typed{display:flex;align-items:center;gap:6px;width:min(340px,82vw);padding:4px 4px 4px 18px;border-radius:26px;background:var(--panel2);border:1px solid transparent}
-  .typed:focus-within{border-color:var(--accent)}
-  .typed input{flex:1;min-width:0;height:40px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
+  .typed{display:flex;align-items:stretch;width:min(360px,84vw);margin-top:16px;border:1.5px solid var(--text);border-radius:2px;background:var(--bg)}
+  .typed:focus-within{box-shadow:0 0 0 3px color-mix(in srgb, var(--text) 12%, transparent)}
+  .typed input{flex:1;min-width:0;height:44px;padding:0 12px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
   .typed input::placeholder{color:var(--muted)}
-  .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer}
+  .typed button{flex:none;width:46px;border:0;border-left:1.5px solid var(--text);border-radius:0;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer;padding:0}
   .typed button svg{width:20px;height:20px}
-  .typed:has(input:placeholder-shown) button{background:var(--track);color:var(--muted)}
+  .typed:has(input:placeholder-shown) button{background:transparent;color:var(--muted)}
   .heard.ignored{color:var(--muted)}
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
@@ -256,7 +268,7 @@
 
   /* ---------- fin de partie ---------- */
   .endbox{width:min(640px,100%);text-align:center}
-  .endbox h2{margin:0;font-size:30px}
+  .endbox h2{margin:0;font:var(--brand-weight,400) 46px/1.1 var(--hand)}
   .final{margin:10px 0 22px}
   .final b{font-size:64px;color:var(--accent-text);font-weight:900}
   .final span{font-size:26px;color:var(--muted)}
@@ -281,7 +293,7 @@
   .stats li b{color:var(--text)}
   .wimg{width:min(220px,26vh);aspect-ratio:1;margin:0 auto 18px;border-radius:8px;background:var(--panel2) center/cover no-repeat;
         box-shadow:0 10px 32px var(--shadow)}
-  .welcome h2{color:var(--text);font-size:28px;margin:0 0 8px}
+  .welcome h2{color:var(--text);font:var(--brand-weight,400) 42px/1.1 var(--hand);margin:0 0 8px}
 
   /* ---------- player bar ---------- */
   footer{background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr minmax(300px,2fr) 1fr;align-items:center;padding:22px 28px 24px;gap:16px}
@@ -365,7 +377,7 @@
     body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
     body.m-ask .heard{font-size:17px}
     /* champ de réponse écrite, sous le micro (16 px au moins : sinon l'iPhone zoome sur le champ) */
-    body.m-ask .typed{width:min(320px,82vw);margin-top:10px}
+    body.m-ask .typed{width:min(320px,82vw);margin-top:22px}
     body.m-show #micBtn{display:none}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
@@ -421,13 +433,13 @@
     /* en partie : l'écran entier pour le jeu, sans l'en-tête ; en haut, une flèche (menu) et le nom de la playlist */
     body.m-ask, body.m-show{grid-template-rows:minmax(0,1fr)} /* en-tête et lecteur masqués : le jeu seul */
     body.m-ask header, body.m-show header{display:none}
-    body.m-ask main, body.m-show main{background:linear-gradient(180deg,var(--game-top) 0%,color-mix(in srgb, var(--game-top) 45%, var(--bg)) 35%,var(--bg) 80%)}
+    body.m-ask main, body.m-show main{background:none} /* la feuille de brouillon en fond */
     body.m-ask .gtop, body.m-show .gtop{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;
       padding:calc(env(safe-area-inset-top) + 6px) 10px 4px}
     .gback{width:46px;height:46px;border:none;background:none;color:var(--text);display:grid;place-items:center;padding:0;flex:none}
     .gback svg{width:28px;height:28px}
     .gback:active{opacity:.6}
-    .gtitle{flex:1;text-align:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gtitle{flex:1;text-align:center;font:var(--brand-weight,400) 26px/1.1 var(--hand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
     /* l'écran de jeu fait exactement la hauteur de l'écran : les boutons du bas restent TOUJOURS visibles ;
        si la réponse est trop haute (petit écran), c'est elle qui défile, entre le haut et les boutons */
@@ -488,12 +500,26 @@
   .swfoot button:first-child{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 </style>
 <script>/* thème choisi dans le nuancier : appliqué avant l'affichage */
-try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) if (/^--(bg|text|accent|on-accent|brand-font|brand-weight|brand-scale)$/.test(k)) document.documentElement.style.setProperty(k, t[k]); } catch {}
-try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police du titre choisie dans le nuancier
-  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&text=' + encodeURIComponent('Shut up & guess!') + '&display=swap">'); } catch {}
+try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) if (/^--(bg|text|accent|on-accent|brand-font|brand-weight|brand-scale|text-font)$/.test(k)) document.documentElement.style.setProperty(k, t[k]); } catch {}
+for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localStorage.getItem(k) || 'null'); // polices choisies dans le nuancier
+  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
 </script>
 </head>
 <body data-view="login">
+<!-- feuille de brouillon : notes griffonnées en fond (décor) -->
+<div class="paper" aria-hidden="true">
+  <span style="top:11%;left:72px;--r:-3deg">1. Titre ?</span>
+  <span style="top:17%;left:58%;--r:4deg">c'est qui déjà ??</span>
+  <span style="top:27%;left:80px;--r:2deg">2. <s>Prince</s> Madonna !</span>
+  <span style="top:38%;left:76%;--r:-8deg">+1 pt</span>
+  <span style="top:47%;left:9%;--r:-5deg">♪ la la la…</span>
+  <span style="top:58%;left:64%;--r:3deg">sur le bout de la langue</span>
+  <span style="top:66%;left:88px;--r:-2deg">3. aucune idée</span>
+  <span style="top:52%;left:88%;--r:6deg"><span class="c">7</span></span>
+  <span style="top:83%;left:70%;--r:-4deg">Total : __ / 20</span>
+  <span style="top:89%;left:14%;--r:3deg">joker !</span>
+  <span style="top:5%;left:40%;--r:-6deg">années 80 ?</span>
+</div>
 
 <header>
   <div class="brand">
@@ -646,7 +672,7 @@ try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police
         <div class="heard" id="heard"></div>
         <!-- téléphone : à défaut du micro, la réponse écrite (un seul champ libre : titre, artiste… dans n'importe quel ordre) -->
         <form class="typed" id="typedForm" autocomplete="off">
-          <input id="typedIn" type="text" placeholder="…ou écris ta réponse (titre, artiste)" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
+          <input id="typedIn" type="text" placeholder="…ou écris ta réponse" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
           <button type="submit" id="typedGo" aria-label="Valider la réponse">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
           </button>
@@ -839,6 +865,12 @@ try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police
     <button type="button" id="swFNext" aria-label="Police suivante">›</button>
   </div>
   <label class="swsize">Taille <input type="range" id="swScale" min="0.5" max="1.6" step="0.05" aria-label="Taille du titre"></label>
+  <div class="swsec">Police du texte <span id="swTFontCount"></span></div>
+  <div class="swfontrow">
+    <button type="button" id="swTFPrev" aria-label="Police du texte précédente">‹</button>
+    <select id="swTFont" aria-label="Police du texte"></select>
+    <button type="button" id="swTFNext" aria-label="Police du texte suivante">›</button>
+  </div>
   <div class="swfoot"><button id="swCopy">Copier les couleurs</button><button id="swReset">Réinitialiser</button></div>
 </div>
 
@@ -3817,6 +3849,17 @@ updateFavicon();
 const SW_VARS = [['--bg', 'Fond'], ['--text', 'Texte'], ['--accent', 'Boutons']];
 // Palettes : [groupe, [[nom, fond, texte, boutons], …]] (66 en tout)
 const SW_PALETTES = [
+  ['Papier', [
+    ['Papier brouillon', '#faf7f0', '#222222', '#000000'],
+    ['Cahier, stylo bleu', '#fbfaf6', '#1d2a4d', '#1f4fd1'],
+    ['Encre violette', '#fbf9f4', '#2a2238', '#5b3cc4'],
+    ['Correction au rouge', '#fbf8f3', '#222222', '#d62f2f'],
+    ['Papier jauni', '#f4ecd8', '#2b2418', '#2b2418'],
+    ['Kraft', '#d9c4a0', '#2a2118', '#2a2118'],
+    ['Surligneur', '#fbfaf3', '#222222', '#e8f53a'],
+    ['Post-it', '#fff4a8', '#2b2614', '#2b2614'],
+    ['Tableau noir', '#2b302c', '#f1f1ea', '#f1f1ea'],
+  ] ],
   ['Clair', [
     ['Citron', '#ffffff', '#16161a', '#8cf037'],
     ['Océan', '#ffffff', '#16161a', '#2f7bf5'],
@@ -3897,7 +3940,7 @@ function swOnAccent(hex){
 }
 const swRoot = document.documentElement;
 const swGet = v => getComputedStyle(swRoot).getPropertyValue(v).trim();
-const SW_EXTRA = ['--on-accent', '--brand-font', '--brand-weight', '--brand-scale']; // calculée + police du titre
+const SW_EXTRA = ['--on-accent', '--brand-font', '--brand-weight', '--brand-scale', '--text-font']; // calculée + polices
 function swSave(){
   const t = {}; for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) { const x = swRoot.style.getPropertyValue(v).trim(); if (x) t[v] = x; }
   Object.keys(t).length ? LS.set('bt_theme', JSON.stringify(t)) : LS.del('bt_theme');
@@ -3934,7 +3977,7 @@ function swRenderPalettes(){
 $('#swPal').onchange = ev => swApplyPalette(+ev.target.value);
 $('#swPPrev').onclick = () => swApplyPalette((+$('#swPal').value - 1 + SW_PAL_OPTS.length) % SW_PAL_OPTS.length);
 $('#swPNext').onclick = () => swApplyPalette((+$('#swPal').value + 1) % SW_PAL_OPTS.length);
-// Polices du titre : toutes les Google Fonts lisibles en lettres latines (liste officielle du 11/12/2026), par catégorie.
+// Polices : les Google Fonts lisibles en lettres latines (liste officielle du 11/12/2026), par catégorie.
 // Chaque entrée : « Nom » ou « Nom|graisses » quand la police n'existe pas en graisse normale (400).
 const GF_LIST = [
   ['Manuscrites', 'Agrave Pro;Aguafina Script;Alex Brush;Allison;Allura;Amatic SC;Amita;Annie Use Your Telescope;Architects Daughter;Are You Serious;Arizonia;Babylonica;Bad Script;Ballet;Beau Rivage;Berkshire Swash;Betania Patmos;Betania Patmos GDL;Betania Patmos In;Betania Patmos In GDL;Beth Ellen;Bilbo;Bilbo Swash Caps;Birthstone;Birthstone Bounce;Bonbon;Bonheur Royale;Borel;Bpmf Iansui;Butterfly Kids;Calligraffitti;Caramel;Carattere;Cause;Caveat;Caveat Brush;Cedarville Cursive;Charm;Charmonman;Cherish;Chilanka;Clicker Script;Comforter;Comforter Brush;Comic Neue;Coming Soon;Condiment;Cookie;Corinthia;Courgette;Covered By Your Grace;Crafty Girls;Damion;Dancing Script;Dawning of a New Day;Dekko;Delicious Handrawn;Delius;Delius Swash Caps;Delius Unicase;Devonshire;Dr Sugiyama;Eagle Lake;East Sea Dokdo;Edu AU VIC WA NT Arrows;Edu AU VIC WA NT Dots;Edu AU VIC WA NT Guides;Edu AU VIC WA NT Hand;Edu AU VIC WA NT Pre;Edu NSW ACT Cursive;Edu NSW ACT Foundation;Edu NSW ACT Hand Pre;Edu QLD Beginner;Edu QLD Hand;Edu SA Beginner;Edu SA Hand;Edu TAS Beginner;Edu VIC WA NT Beginner;Edu VIC WA NT Hand;Edu VIC WA NT Hand Pre;Engagement;Ephesis;Estonia;Euphoria Script;Explora;Felipa;Festive;Fleur De Leah;Fondamento;Fuggles;Fuzzy Bubbles;Gaegu;Gamja Flower;Give You Glory;Gloria Hallelujah;Gochi Hand;Grand Hotel;Grape Nuts;Great Vibes;Grechen Fuemen;Grey Qo;Gveret Levin;Gwendolyn;Hachi Maru Pop;Handlee;Herr Von Muellerhoff;Hi Melody;Homemade Apple;Hurricane;Iansui;Imperial Script;Indie Flower;Ingrid Darling;Inspiration;Island Moments;Italianno;Itim;Jim Nightshade;Julee;Just Another Hand;Just Me Again Down Here;Kalam;Kapakana;Kaushan Script;Kavivanar;Kings;Klee One;Kolker Brush;Kristi;La Belle Aurore;Lakki Reddy;Lavishly Yours;League Script;Leckerli One;Licorice;Liu Jian Mao Cao;Long Cang;Love Light;Loved by the King;Lovers Quarrel;Lugrasimo;Lumanosimo;Luxurious Script;LXGW WenKai TC;Ma Shan Zheng;Mali;Mansalva;Marck Script;Mea Culpa;Meddon;Meie Script;Meow Script;Merienda;Miss Fajardose;Molle|ital@1;Monsieur La Doulaise;MonteCarlo;Montez;Moon Dance;Mr Bedfort;Mr Dafoe;Mr De Haviland;Mrs Saint Delafield;Mrs Sheppards;Ms Madi;My Soul;Mynerve;Nanum Brush Script;Nanum Gothic Coding;Nanum Pen Script;Neonderthaw;Nerko One;Neucha;Niconne;Norican;Nothing You Could Do;Ole;Oooh Baby;Over the Rainbow;Pacifico;Pangolin;Parisienne;Passions Conflict;Patrick Hand;Patrick Hand SC;Permanent Marker;Petemoss;Petit Formal Script;Pinyon Script;Playpen Sans;Playpen Sans Arabic;Playpen Sans Deva;Playpen Sans Hebrew;Playpen Sans Thai;Praise;Princess Sofia;Puppies Play;Quintessential;Qwigley;Qwitcher Grypen;Rancho;Redressed;Reenie Beanie;Rochester;Rock Salt;Romanesco;Rouge Script;Ruge Boogie;Ruthie;Sacramento;Sassy Frass;Satisfy;Schoolbell;Sedgwick Ave;Sedgwick Ave Display;Send Flowers;Shadows Into Light;Shadows Into Light Two;Shalimar;Short Stack;Slackside One;Smooch;Sofia;Solitreo;Splash;Square Peg;Sriracha;Stalemate;Style Script;Sue Ellen Francisco;Sunshiney;Swanky and Moo Moo;Tangerine;Tapestry;The Girl Next Door;The Nautigal;Twinkle Star;Updock;Vibur;Vujahday Script;Waiting for the Sunrise;Walter Turncoat;Water Brush;Waterfall;Whisper;WindSong;Yellowtail;Yesteryear;Yomogi;Yuji Hentaigana Akari;Yuji Hentaigana Akebono;Yuyu;Yuyu Short;Zeyada;Zhi Mang Xing'],
@@ -3943,57 +3986,70 @@ const GF_LIST = [
   ['Avec empattements', 'Abhaya Libre;Abyssinica SIL;Adamina;Alegreya;Alegreya SC;Aleo;Alice;Alike;Alike Angular;Alkalami;Almendra;Almendra SC;Alyamama;Amethysta;Amiri;Amiri Quran;Ancizar Serif;Andada Pro;Annapurna SIL;Antic Didone;Antic Slab;Aoboshi One;Arapey;Arbutus;Arbutus Slab;Aref Ruqaa;Aref Ruqaa Ink;Artifika;Arvo;Asar;Asul;Average;Bacasime Antique;Balthazar;Baskervville;Baskervville SC;Belgrano;Bellefair;Benne;Bentham;Besley;Bevan;BhuTuka Expanded One;BioRhyme;BioRhyme Expanded;Bitter;BIZ UDMincho;BIZ UDPMincho;BJCree;Bodoni Moda;Bodoni Moda SC;Bona Nova;Bona Nova SC;Brawler;Bree Serif;Brygada 1918;Buenard;Cactus Classical Serif;Caladea;Cambo;Cantata One;Cardo;Castoro;Caudex;Charis SIL;Chiron Sung HK;Cinzel;Copse;Cormorant;Cormorant Garamond;Cormorant Infant;Cormorant SC;Cormorant Unicase;Cormorant Upright;Coustard;Crete Round;Crimson Pro;Crimson Text;Cutive;Dai Banna SIL;Danfo;David Libre;Della Respira;Diphylleia;DM Serif Display;DM Serif Text;Domine;Donegal One;EB Garamond;Eczar;Enriqueta;Epunda Slab;Esteban;Fanwood Text;Fauna One;Faustina;Fenix;Fjord One;Frank Ruhl Libre;Fraunces;Gabriela;Gelasio;Gentium Book Plus;Gentium Plus;GFS Didot;Gilda Display;Glegoo;Gloock;Goudy Bookletter 1911;Gowun Batang;Graduate;Grandiflora One;Grenze;Gulzar;Gupter;Habibi;Hahmlet;Halant;Hanuman;Headland One;Hedvig Letters Serif;Hepta Slab;Hina Mincho;Holtwood One SC;Ibarra Real Nova;IBM Plex Serif;Idiqlat;IM Fell Double Pica;IM Fell Double Pica SC;IM Fell DW Pica;IM Fell DW Pica SC;IM Fell English;IM Fell English SC;IM Fell French Canon;IM Fell French Canon SC;IM Fell Great Primer;IM Fell Great Primer SC;Imbue;Inika;Inknut Antiqua;Inria Serif;Instrument Serif;Isometra;Jacques Francois;Joan;Jomolhari;Josefin Slab;Judson;Junge;Kadwa;Kaisei Decol;Kaisei HarunoUmi;Kaisei Opti;Kaisei Tokumin;Kalnia;Kameron;Karma;Kay Pho Du;Kiwi Maru;Koh Santepheap;Kotta One;Kreon;Kurale;Labrada;Laila;Lateef;Ledger;Libertinus Serif;Libre Baskerville;Libre Bodoni;Libre Caslon Condensed;Libre Caslon Display;Libre Caslon Text;Linden Hill;Lisu Bosa;Literata;Lora;Lusitana;Lustria;Maiden Orange;Maitree;Maname;Manuale;Marcellus;Marcellus SC;Markazi Text;Marko One;Martel;Mate;Mate SC;Merriweather;Mirza;Montaga;Montagu Slab;Montenegrin Gothic One;Namdhinggo;Nanum Myeongjo;Neuton;New Tegomin;Newsreader;Noticia Text;Noto Naskh Arabic;Noto Nastaliq Urdu;Noto Rashi Hebrew;Noto Serif;Noto Serif Ahom;Noto Serif Armenian;Noto Serif Balinese;Noto Serif Bengali;Noto Serif Devanagari;Noto Serif Display;Noto Serif Dives Akuru;Noto Serif Dogra;Noto Serif Ethiopic;Noto Serif Georgian;Noto Serif Grantha;Noto Serif Gujarati;Noto Serif Gurmukhi;Noto Serif Hebrew;Noto Serif Hentaigana;Noto Serif HK;Noto Serif JP;Noto Serif Kannada;Noto Serif Khitan Small Script;Noto Serif Khmer;Noto Serif Khojki;Noto Serif KR;Noto Serif Lao;Noto Serif Makasar;Noto Serif Malayalam;Noto Serif NP Hmong;Noto Serif Old Uyghur;Noto Serif Oriya;Noto Serif Ottoman Siyaq;Noto Serif SC;Noto Serif Sinhala;Noto Serif Tamil;Noto Serif Tangut;Noto Serif TC;Noto Serif Telugu;Noto Serif Thai;Noto Serif Tibetan;Noto Serif Todhri;Noto Serif Toto;Noto Serif Vithkuqi;Noto Serif Yezidi;Odor Mean Chey;Old Standard TT;Oranienbaum;Ovo;Padyakke Expanded One;Parastoo;Peddana;Peralta;Petrona;Piazzolla;Platypi;Playfair;Playfair Display;Playfair Display SC;Podkova;Poltawski Nowy;Poly;Port Lligat Slab;Prata;Pridi;Prociono;PT Serif;PT Serif Caption;Quando;Quattrocento;Radley;Ramaraja;Ramsina;Rasa;Redaction;Redaction 10;Redaction 20;Rhodium Libre;Roboto Serif;Roboto Slab;Rokkitt;Rosarivo;Rozha One;Rufina;Ruwudu;Sahitya;Sanchez;Sawarabi Mincho;Scheherazade New;Scope One;Sedan;Sedan SC;Shippori Mincho;Shippori Mincho B1;Slabo 13px;Slabo 27px;Solway;Song Myung;Sorts Mill Goudy;Source Serif 4;Spectral;Spectral SC;Sree Krushnadevaraya;Stint Ultra Condensed;Stint Ultra Expanded;STIX Two Text;Stoke;Suez One;Sumana;Sura;Suranna;Suravaram;Suwannaphum;Tai Heritage Pro;Taviraj;Texturina;Tienne;Tinos;Tiro Bangla;Tiro Devanagari Hindi;Tiro Devanagari Marathi;Tiro Devanagari Sanskrit;Tiro Gurmukhi;Tiro Kannada;Tiro Tamil;Tiro Telugu;Trirong;Trocchi;Trykker;Uchen;Ultra;Unna;UoqMunThenKhung;Vast Shadow;Vesper Libre;Vidaloka;Volkhov;Vollkorn;Vollkorn SC;Wellfleet;Wittgenstein;Young Serif;Yrsa;Yuji Boku;Yuji Mai;Yuji Syuku;Zen Antique;Zen Antique Soft;Zen Old Mincho;Zilla Slab;Zilla Slab Highlight'],
   ['Chasse fixe', 'Anonymous Pro;Azeret Mono;B612 Mono;Chivo Mono;Courier Prime;Cousine;Cutive Mono;Datatype;DM Mono;Fira Code;Fira Mono;Fragment Mono;Geist Mono;Google Sans Code;Hibur Mono;IBM Plex Mono;Inconsolata;Intel One Mono;Iosevka Charon;Iosevka Charon Mono;JetBrains Mono;Kode Mono;Lekton;Libertinus Mono;Lilex;LXGW WenKai Mono TC;M PLUS 1 Code;Major Mono Display;Martian Mono;Monofett;Nova Mono;Overpass Mono;Oxygen Mono;PT Mono;Red Hat Mono;Reddit Mono;Roboto Mono;Share Tech Mono;Sixtyfour;Sixtyfour Convergence;Sometype Mono;Source Code Pro;Space Mono;Spline Sans Mono;Syne Mono;Ubuntu Mono;Ubuntu Sans Mono;Victor Mono;VT323;Workbench;Xanh Mono']
 ];
-const SW_SAMPLE = 'Shut up & guess!';
-const SW_FONT_OPTS = GF_LIST.flatMap(([cat, list]) => list.split(';').map(x => { const [name, spec = ''] = x.split('|'); return { cat, name, spec }; }));
+const gfOpts = cats => cats.map(c => GF_LIST.find(([g]) => g === c)).flatMap(([cat, list]) => list.split(';').map(x => { const [name, spec = ''] = x.split('|'); return { cat, name, spec }; }));
+// deux choix : le titre (polices manuscrites, thème « feuille et crayon ») et le texte de l'appli (toutes les autres)
+const SW_PICKERS = [
+  { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
+    fallback: 'cursive', def: 'Nanum Pen Script', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
+  { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
+    fallback: 'sans-serif', def: '', what: 'polices', opts: [{ cat: 'Par défaut', name: '', spec: '' }, ...gfOpts(['Sans empattements', 'Avec empattements', 'Affiche', 'Chasse fixe'])] },
+];
 const swFontsLoaded = new Set();
-// seulement les lettres du titre (paramètre text) : quelques Ko par police, on peut en essayer beaucoup très vite
+// police entière (lettres latines) : elle sert partout (titres, champ de réponse, notes du brouillon…)
 function swLoadFont(name, spec){
   const key = name + '|' + spec;
   if (swFontsLoaded.has(key)) return Promise.resolve(true);
   swFontsLoaded.add(key);
   return new Promise(res => {
     const l = document.createElement('link'); l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name) + (spec ? ':' + spec : '') + '&text=' + encodeURIComponent(SW_SAMPLE) + '&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name) + (spec ? ':' + spec : '') + '&display=swap';
     l.onload = () => res(true); l.onerror = () => { swFontsLoaded.delete(key); l.remove(); res(false); };
     document.head.append(l);
   });
 }
-function swCurrentFont(){ try { return JSON.parse(LS.get('bt_font') || 'null')?.name || 'Nanum Pen Script'; } catch { return 'Nanum Pen Script'; } }
-async function swApplyFont(i){
-  const o = SW_FONT_OPTS[i]; if (!o) return;
-  $('#swFont').value = String(i);
-  const ok = await swLoadFont(o.name, o.spec);
-  if (+$('#swFont').value !== i) return; // une autre police a été choisie entre-temps
+function swCurrentFont(pk){ try { return JSON.parse(LS.get(pk.ls) || 'null')?.name ?? pk.def; } catch { return pk.def; } }
+async function swApplyFont(pk, i){
+  const o = pk.opts[i]; if (!o) return;
+  const sel = $('#' + pk.id); sel.value = String(i);
+  if (!o.name) { swRoot.style.removeProperty(pk.vFont); LS.del(pk.ls); swSave(); return; } // police par défaut (celle du système)
+  let spec = o.spec, ok = false;
+  if (pk.bold && !spec) { ok = await swLoadFont(o.name, 'wght@400;700'); if (ok) spec = 'wght@400;700'; } // texte : normal + gras si la police l'a
+  if (!ok) ok = await swLoadFont(o.name, o.spec);
+  if (+sel.value !== i) return; // une autre police a été choisie entre-temps
   if (!ok) { toast('Police « ' + o.name + ' » indisponible.', true); return; }
-  swSet('--brand-font', "'" + o.name + "', cursive"); swSet('--brand-weight', o.spec.startsWith('wght@') ? o.spec.slice(5) : '400');
-  LS.set('bt_font', JSON.stringify({ name: o.name, spec: o.spec })); swSave();
+  swSet(pk.vFont, "'" + o.name + "', " + pk.fallback);
+  if (pk.vWeight) swSet(pk.vWeight, o.spec.startsWith('wght@') ? o.spec.slice(5) : '400');
+  LS.set(pk.ls, JSON.stringify({ name: o.name, spec })); swSave();
 }
 function swRenderFonts(){
-  const sel = $('#swFont');
-  if (!sel.options.length) {
-    let grp = null;
-    SW_FONT_OPTS.forEach((o, i) => {
-      if (!grp || grp.label !== o.cat) { grp = document.createElement('optgroup'); grp.label = o.cat; sel.append(grp); }
-      grp.append(new Option(o.name, String(i)));
-    });
-    $('#swFontCount').textContent = SW_FONT_OPTS.length + ' polices Google';
+  for (const pk of SW_PICKERS) {
+    const sel = $('#' + pk.id);
+    if (!sel.options.length) {
+      let grp = null;
+      pk.opts.forEach((o, i) => {
+        if (!grp || grp.label !== o.cat) { grp = document.createElement('optgroup'); grp.label = o.cat; sel.append(grp); }
+        grp.append(new Option(o.name || 'Police du système', String(i)));
+      });
+      $('#' + pk.count).textContent = pk.opts.filter(o => o.name).length + ' ' + pk.what;
+      sel.onchange = () => swApplyFont(pk, +sel.value);
+      $('#' + pk.prev).onclick = () => swApplyFont(pk, (+sel.value - 1 + pk.opts.length) % pk.opts.length);
+      $('#' + pk.next).onclick = () => swApplyFont(pk, (+sel.value + 1) % pk.opts.length);
+    }
+    const cur = swCurrentFont(pk), i = pk.opts.findIndex(o => o.name === cur);
+    sel.value = String(Math.max(0, i));
   }
-  const cur = swCurrentFont(), i = SW_FONT_OPTS.findIndex(o => o.name === cur);
-  if (i >= 0) sel.value = String(i);
 }
-$('#swFont').onchange = ev => swApplyFont(+ev.target.value);
-$('#swFPrev').onclick = () => swApplyFont((+$('#swFont').value - 1 + SW_FONT_OPTS.length) % SW_FONT_OPTS.length);
-$('#swFNext').onclick = () => swApplyFont((+$('#swFont').value + 1) % SW_FONT_OPTS.length);
 $('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
 $('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderPalettes(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
 $('#swClose').onclick = () => { $('#swPanel').hidden = true; };
 $('#swReset').onclick = () => {
   for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) swRoot.style.removeProperty(v);
-  LS.del('bt_theme'); LS.del('bt_font'); LS.del('bt_palette'); swRender(); swRenderPalettes(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
+  LS.del('bt_theme'); LS.del('bt_font'); LS.del('bt_font_text'); LS.del('bt_palette'); swRender(); swRenderPalettes(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
 };
 $('#swCopy').onclick = async () => {
   const txt = SW_VARS.map(([v, label]) => label + ' : ' + swGet(v)).join('\n')
-    + '\nPolice du titre : ' + swCurrentFont() + ' (taille × ' + (swGet('--brand-scale') || 1) + ')';
+    + '\nPolice du titre : ' + swCurrentFont(SW_PICKERS[0]) + ' (taille × ' + (swGet('--brand-scale') || 1) + ')'
+    + '\nPolice du texte : ' + (swCurrentFont(SW_PICKERS[1]) || 'police du système');
   try { await navigator.clipboard.writeText(txt); toast('Couleurs copiées : colle-les dans le chat avec Claude.'); }
   catch { toast('Copie impossible : fais une capture d\'écran du nuancier.', true); }
 };
