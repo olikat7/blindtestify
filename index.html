@@ -177,6 +177,7 @@
   .mic.on{background:#f15e6c;color:#fff;animation:pulse 1.1s infinite}
   @keyframes pulse{0%{box-shadow:0 0 0 0 #f15e6c99}70%{box-shadow:0 0 0 14px #f15e6c00}100%{box-shadow:0 0 0 0 #f15e6c00}}
   .heard{color:var(--muted);font-style:italic;min-width:0}
+  .typed{display:none}
   .heard.ignored{color:#666}
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
@@ -339,6 +340,14 @@
     body.m-ask .mic.ear.talk{--rv:24px}
     body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
     body.m-ask .heard{font-size:17px}
+    /* champ de réponse écrite, sous le micro (16 px au moins : sinon l'iPhone zoome sur le champ) */
+    body.m-ask .typed{display:flex;align-items:center;gap:6px;width:min(320px,82vw);margin-top:10px;padding:4px 4px 4px 18px;border-radius:26px;background:var(--panel2);border:1px solid transparent}
+    body.m-ask .typed:focus-within{border-color:var(--accent)}
+    .typed input{flex:1;min-width:0;height:40px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
+    .typed input::placeholder{color:var(--muted)}
+    .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#121212;cursor:pointer}
+    .typed button svg{width:20px;height:20px}
+    .typed:has(input:placeholder-shown) button{background:rgba(255,255,255,.12);color:var(--muted)}
     body.m-show #micBtn{display:none}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
@@ -581,6 +590,13 @@
           <span id="micLabel">Répondre</span>
         </button>
         <div class="heard" id="heard"></div>
+        <!-- téléphone : à défaut du micro, la réponse écrite (un seul champ libre : titre, artiste… dans n'importe quel ordre) -->
+        <form class="typed" id="typedForm" autocomplete="off">
+          <input id="typedIn" type="text" placeholder="…ou écris ta réponse" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
+          <button type="submit" id="typedGo" aria-label="Valider la réponse">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
+          </button>
+        </form>
         <div class="mscore" id="mScore" hidden>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3.5a.5.5 0 0 1 .5.5V8a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 15.9V19h3.5v2h-9v-2H11v-3.1a5 5 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5.5a.5.5 0 0 1 .5-.5H7zm0 4H5v1a2.5 2.5 0 0 0 2 2.45zm10 0v3.45A2.5 2.5 0 0 0 19 8V7z"/></svg>
           <b id="mScorePct">—</b>
@@ -1889,6 +1905,7 @@ function renderAnswer(){
   const e = current; if (!e) return;
   const mic = $('#micBtn');
   const hf = settings.handsFree;
+  if (($('#typedForm').hidden = e.answered || allRevealed())) $('#typedIn').value = ''; // réponse écrite : seulement tant que le morceau est à deviner
   $('#hint').hidden = true; // plus de texte d'aide sous le micro
   $('#meter').hidden = true; // remplacée par le cercle autour du micro
   $('#earLog').hidden = !(hf && settings.showLog && earLines.length);
@@ -3720,6 +3737,15 @@ function micToggle(){
   else listening ? stopListening() : startListening();
 }
 $('#micBtn').onclick = micToggle;
+// Réponse écrite (téléphone) : jugée exactement comme une réponse dite au micro
+$('#typedIn').onfocus = () => { if (PTT() && ear.on) pttCancel(); else if (listening) stopListening(true); };
+$('#typedForm').onsubmit = ev => {
+  ev.preventDefault();
+  const inp = $('#typedIn'), text = inp.value.trim();
+  if (!text || !current || current.answered || allRevealed()) return;
+  inp.value = ''; inp.blur(); // ferme le clavier
+  judge({ text, parts: [[text]] });
+};
 // Corriger le verdict à la main (si la reconnaissance s'est trompée)
 // Option « Review » : il faut l'autorisation de modifier les playlists (nouvelle connexion à Spotify, une seule fois)
 $('#sPrune').onchange = () => {
