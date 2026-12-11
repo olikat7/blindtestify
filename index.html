@@ -9,16 +9,23 @@
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <style>
-  /* couleurs : toutes ici (le nuancier les change en direct) ; fond blanc par défaut */
+  /* couleurs : 3 de base (fond, texte, boutons) ; tout le reste en découle (le nuancier change les 3 en direct) */
   :root{
-    --bg:#ffffff; --panel:#f5f5f7; --panel2:#ebebef; --line:#dddde3;
-    --text:#16161a; --muted:#63636e; --accent:#8cf037; --on-accent:#111111; --accent-text:#3a8a00;
-    --game-top:#eaf7dc; --danger:#e5484d; --mute:#e6e6ea; --mute-fg:#6e6e78; --warn:#f59e0b;
-    /* dérivées : suivent les couleurs ci-dessus */
+    --bg:#ffffff; --text:#16161a; --accent:#8cf037;
+    --on-accent:#111111; /* icône / texte sur les boutons : noir ou blanc selon la couleur des boutons (calculé par le nuancier) */
+    --danger:#e5484d; --warn:#f59e0b;
+    /* dérivées : suivent les 3 couleurs ci-dessus */
+    --panel:color-mix(in srgb, var(--text) 4%, var(--bg));
+    --panel2:color-mix(in srgb, var(--text) 9%, var(--bg));
+    --line:color-mix(in srgb, var(--text) 14%, var(--bg));
+    --muted:color-mix(in srgb, var(--text) 62%, var(--bg));
+    --accent-text:color-mix(in srgb, var(--accent) 55%, var(--text));
+    --game-top:color-mix(in srgb, var(--accent) 16%, var(--bg));
+    --mute:color-mix(in srgb, var(--text) 10%, var(--bg)); --mute-fg:var(--muted);
     --accent2:color-mix(in srgb, var(--accent) 85%, var(--text));
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
-    --play-bg:var(--text); --play-fg:var(--bg);
+    --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
   }
@@ -466,22 +473,22 @@
   .swsec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:14px 0 6px}
   .swsize{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:8px}
   .swsize input{flex:1;accent-color:var(--accent)}
-  .swfonts{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:230px;overflow:auto;padding:2px}
-  .swfonts button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:6px 6px 4px;text-align:center;line-height:1.1;min-width:0}
-  .swfonts button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-  .swfonts big{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .swfonts small{display:block;font:11px/1.4 system-ui,sans-serif;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .swother{display:flex;gap:6px;margin-top:8px}
-  .swother input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 12px;font-size:16px}
-  .swother button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px}
+  .swsec span{text-transform:none;letter-spacing:0}
+  /* aperçu du titre : mêmes réglages que l'en-tête (police, graisse, taille) */
+  .swprev{font-family:var(--brand-font,'Nanum Pen Script',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,1));
+          line-height:1.15;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:8px;
+          white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swfontrow{display:flex;gap:6px;margin-bottom:10px}
+  .swfontrow select{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:8px 10px;font-size:16px}
+  .swfontrow button{flex:none;width:44px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;font-size:24px;line-height:1;padding:0 0 3px}
   .swfoot{display:flex;gap:8px;margin-top:12px}
   .swfoot button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:9px 10px;font-size:14px}
   .swfoot button:first-child{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 </style>
 <script>/* thème choisi dans le nuancier : appliqué avant l'affichage */
-try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) document.documentElement.style.setProperty(k, t[k]); } catch {}
+try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) if (/^--(bg|text|accent|on-accent|brand-font|brand-weight|brand-scale)$/.test(k)) document.documentElement.style.setProperty(k, t[k]); } catch {}
 try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police du titre choisie dans le nuancier
-  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
+  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&text=' + encodeURIComponent('Shut up & guess!') + '&display=swap">'); } catch {}
 </script>
 </head>
 <body data-view="login">
@@ -814,13 +821,17 @@ try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police
 <button class="swbtn" id="swBtn" title="Nuancier (temporaire)" aria-label="Ouvrir le nuancier">🎨</button>
 <div class="swpanel" id="swPanel" hidden>
   <div class="swhead"><b>Nuancier</b><button id="swClose" aria-label="Fermer le nuancier">✕</button></div>
-  <p class="swnote">Temporaire : choisis une palette ou change une couleur, la page suit tout de suite. Le choix reste en mémoire sur cet appareil.</p>
+  <p class="swnote">Temporaire : choisis une palette, ou règle le fond, le texte et les boutons ; la page suit tout de suite. Le choix reste en mémoire sur cet appareil.</p>
   <div class="swpresets" id="swPresets"></div>
   <div id="swList"></div>
-  <div class="swsec">Police du titre</div>
+  <div class="swsec">Police du titre <span id="swFontCount"></span></div>
+  <div class="swprev">Shut up &amp; guess!</div>
+  <div class="swfontrow">
+    <button type="button" id="swFPrev" aria-label="Police précédente">‹</button>
+    <select id="swFont" aria-label="Police du titre"></select>
+    <button type="button" id="swFNext" aria-label="Police suivante">›</button>
+  </div>
   <label class="swsize">Taille <input type="range" id="swScale" min="0.5" max="1.6" step="0.05" aria-label="Taille du titre"></label>
-  <div class="swfonts" id="swFonts"></div>
-  <form class="swother" id="swOther"><input id="swOtherIn" placeholder="Autre police Google (nom exact)" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Essayer</button></form>
   <div class="swfoot"><button id="swCopy">Copier les couleurs</button><button id="swReset">Réinitialiser</button></div>
 </div>
 
@@ -3796,33 +3807,29 @@ updateFavicon();
 
 /* ===================== Nuancier (TEMPORAIRE) ===================== */
 // Essai de couleurs en direct : chaque couleur est une variable CSS (:root) ; le choix est gardé dans bt_theme
-const SW_VARS = [
-  ['--bg', 'Fond de la page'], ['--panel', 'Bandeaux, cartes, menus'], ['--panel2', 'Champs, boutons secondaires'], ['--line', 'Bordures'],
-  ['--text', 'Texte'], ['--muted', 'Texte secondaire'], ['--accent', 'Couleur principale (boutons, micro)'],
-  ['--on-accent', 'Icône / texte sur la couleur principale'], ['--accent-text', 'Couleur principale en texte (score, liens)'],
-  ['--game-top', 'Haut de l\'écran de jeu (téléphone)'], ['--danger', 'Micro qui écoute, erreurs'],
-  ['--mute', 'Micro en attente : fond'], ['--mute-fg', 'Micro en attente : icône'],
-];
-const SW_LIGHT = { '--bg': '#ffffff', '--panel': '#f5f5f7', '--panel2': '#ebebef', '--line': '#dddde3', '--text': '#16161a', '--muted': '#63636e',
-  '--danger': '#e5484d', '--mute': '#e6e6ea', '--mute-fg': '#6e6e78' };
+const SW_VARS = [['--bg', 'Fond'], ['--text', 'Texte'], ['--accent', 'Boutons']];
 const SW_PRESETS = {
-  'Citron': { ...SW_LIGHT, '--accent': '#8cf037', '--on-accent': '#111111', '--accent-text': '#3a8a00', '--game-top': '#eaf7dc' },
-  'Océan': { ...SW_LIGHT, '--accent': '#2f7bf5', '--on-accent': '#ffffff', '--accent-text': '#1d5fd1', '--game-top': '#e6effe' },
-  'Corail': { ...SW_LIGHT, '--accent': '#ff6b57', '--on-accent': '#ffffff', '--accent-text': '#d2412e', '--game-top': '#ffece8' },
-  'Violet': { ...SW_LIGHT, '--accent': '#7c4dff', '--on-accent': '#ffffff', '--accent-text': '#5b30e0', '--game-top': '#efe9ff' },
-  'Crème': { '--bg': '#fbf8f3', '--panel': '#f3eee6', '--panel2': '#e9e2d7', '--line': '#ddd4c6', '--text': '#2a2420', '--muted': '#7a6f66',
-    '--accent': '#e2a03f', '--on-accent': '#2a2420', '--accent-text': '#9a6412', '--game-top': '#f6e7cc', '--danger': '#d64545', '--mute': '#ebe4da', '--mute-fg': '#7a6f66' },
-  'Sombre (avant)': { '--bg': '#121212', '--panel': '#181818', '--panel2': '#282828', '--line': '#333333', '--text': '#ffffff', '--muted': '#b3b3b3',
-    '--accent': '#8cf037', '--on-accent': '#000000', '--accent-text': '#8cf037', '--game-top': '#2c3f1d', '--danger': '#f15e6c', '--mute': '#2e2e2e', '--mute-fg': '#cfcfcf' },
+  'Citron': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#8cf037' },
+  'Océan': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#2f7bf5' },
+  'Corail': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#ff6b57' },
+  'Violet': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#7c4dff' },
+  'Crème': { '--bg': '#fbf8f3', '--text': '#2a2420', '--accent': '#e2a03f' },
+  'Sombre (avant)': { '--bg': '#121212', '--text': '#ffffff', '--accent': '#8cf037' },
 };
+// icône / texte sur les boutons : noir sur une couleur claire, blanc sur une couleur foncée
+function swOnAccent(hex){
+  const n = parseInt(hex.slice(1), 16), lin = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  const L = .2126 * lin(n >> 16) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255);
+  return L > .3 ? '#111111' : '#ffffff';
+}
 const swRoot = document.documentElement;
 const swGet = v => getComputedStyle(swRoot).getPropertyValue(v).trim();
-const SW_EXTRA = ['--brand-font', '--brand-weight', '--brand-scale']; // police du titre (hors couleurs)
+const SW_EXTRA = ['--on-accent', '--brand-font', '--brand-weight', '--brand-scale']; // calculée + police du titre
 function swSave(){
   const t = {}; for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) { const x = swRoot.style.getPropertyValue(v).trim(); if (x) t[v] = x; }
   Object.keys(t).length ? LS.set('bt_theme', JSON.stringify(t)) : LS.del('bt_theme');
 }
-function swSet(v, val){ swRoot.style.setProperty(v, val); }
+function swSet(v, val){ swRoot.style.setProperty(v, val); if (v === '--accent') swRoot.style.setProperty('--on-accent', swOnAccent(val)); }
 function swRender(){
   $('#swList').innerHTML = '';
   for (const [v, label] of SW_VARS) {
@@ -3841,60 +3848,65 @@ for (const [name, pal] of Object.entries(SW_PRESETS)) {
   b.onclick = () => { for (const k in pal) swSet(k, pal[k]); swSave(); swRender(); updateFavicon(); };
   $('#swPresets').append(b);
 }
-// Polices du titre : une sélection de Google Fonts (manuscrites, d'affiche, plus classiques) ; [nom, graisses, graisse]
-const SW_FONTS = [
-  ['Nanum Pen Script'], ['Caveat', 'wght@700', 700], ['Permanent Marker'], ['Gochi Hand'], ['Shadows Into Light'], ['Indie Flower'],
-  ['Kalam', 'wght@700', 700], ['Patrick Hand'], ['Amatic SC', 'wght@700', 700], ['Rock Salt'], ['Reenie Beanie'], ['Covered By Your Grace'],
-  ['Gloria Hallelujah'], ['Sedgwick Ave'], ['Pacifico'], ['Satisfy'], ['Lobster'], ['Kaushan Script'], ['Yellowtail'], ['Dancing Script', 'wght@700', 700],
-  ['Bungee'], ['Bangers'], ['Luckiest Guy'], ['Fredoka', 'wght@600', 600], ['Baloo 2', 'wght@800', 800], ['Righteous'], ['Monoton'],
-  ['Rubik Mono One'], ['Bebas Neue'], ['Anton'], ['Archivo Black'], ['Black Ops One'], ['Press Start 2P'], ['Bowlby One SC'], ['Shrikhand'],
-  ['Titan One'], ['Chewy'], ['Concert One'], ['Lilita One'], ['Paytone One'], ['Rubik Glitch'], ['Rampart One'],
-  ['Nunito', 'wght@800', 800], ['Poppins', 'wght@700', 700], ['Montserrat', 'wght@800', 800], ['Space Grotesk', 'wght@700', 700],
-  ['Syne', 'wght@800', 800], ['Unbounded', 'wght@700', 700], ['Outfit', 'wght@700', 700], ['DM Serif Display'], ['Playfair Display', 'wght@800', 800], ['Abril Fatface'],
+// Polices du titre : toutes les Google Fonts lisibles en lettres latines (liste officielle du 11/12/2026), par catégorie.
+// Chaque entrée : « Nom » ou « Nom|graisses » quand la police n'existe pas en graisse normale (400).
+const GF_LIST = [
+  ['Manuscrites', 'Agrave Pro;Aguafina Script;Alex Brush;Allison;Allura;Amatic SC;Amita;Annie Use Your Telescope;Architects Daughter;Are You Serious;Arizonia;Babylonica;Bad Script;Ballet;Beau Rivage;Berkshire Swash;Betania Patmos;Betania Patmos GDL;Betania Patmos In;Betania Patmos In GDL;Beth Ellen;Bilbo;Bilbo Swash Caps;Birthstone;Birthstone Bounce;Bonbon;Bonheur Royale;Borel;Bpmf Iansui;Butterfly Kids;Calligraffitti;Caramel;Carattere;Cause;Caveat;Caveat Brush;Cedarville Cursive;Charm;Charmonman;Cherish;Chilanka;Clicker Script;Comforter;Comforter Brush;Comic Neue;Coming Soon;Condiment;Cookie;Corinthia;Courgette;Covered By Your Grace;Crafty Girls;Damion;Dancing Script;Dawning of a New Day;Dekko;Delicious Handrawn;Delius;Delius Swash Caps;Delius Unicase;Devonshire;Dr Sugiyama;Eagle Lake;East Sea Dokdo;Edu AU VIC WA NT Arrows;Edu AU VIC WA NT Dots;Edu AU VIC WA NT Guides;Edu AU VIC WA NT Hand;Edu AU VIC WA NT Pre;Edu NSW ACT Cursive;Edu NSW ACT Foundation;Edu NSW ACT Hand Pre;Edu QLD Beginner;Edu QLD Hand;Edu SA Beginner;Edu SA Hand;Edu TAS Beginner;Edu VIC WA NT Beginner;Edu VIC WA NT Hand;Edu VIC WA NT Hand Pre;Engagement;Ephesis;Estonia;Euphoria Script;Explora;Felipa;Festive;Fleur De Leah;Fondamento;Fuggles;Fuzzy Bubbles;Gaegu;Gamja Flower;Give You Glory;Gloria Hallelujah;Gochi Hand;Grand Hotel;Grape Nuts;Great Vibes;Grechen Fuemen;Grey Qo;Gveret Levin;Gwendolyn;Hachi Maru Pop;Handlee;Herr Von Muellerhoff;Hi Melody;Homemade Apple;Hurricane;Iansui;Imperial Script;Indie Flower;Ingrid Darling;Inspiration;Island Moments;Italianno;Itim;Jim Nightshade;Julee;Just Another Hand;Just Me Again Down Here;Kalam;Kapakana;Kaushan Script;Kavivanar;Kings;Klee One;Kolker Brush;Kristi;La Belle Aurore;Lakki Reddy;Lavishly Yours;League Script;Leckerli One;Licorice;Liu Jian Mao Cao;Long Cang;Love Light;Loved by the King;Lovers Quarrel;Lugrasimo;Lumanosimo;Luxurious Script;LXGW WenKai TC;Ma Shan Zheng;Mali;Mansalva;Marck Script;Mea Culpa;Meddon;Meie Script;Meow Script;Merienda;Miss Fajardose;Molle|ital@1;Monsieur La Doulaise;MonteCarlo;Montez;Moon Dance;Mr Bedfort;Mr Dafoe;Mr De Haviland;Mrs Saint Delafield;Mrs Sheppards;Ms Madi;My Soul;Mynerve;Nanum Brush Script;Nanum Gothic Coding;Nanum Pen Script;Neonderthaw;Nerko One;Neucha;Niconne;Norican;Nothing You Could Do;Ole;Oooh Baby;Over the Rainbow;Pacifico;Pangolin;Parisienne;Passions Conflict;Patrick Hand;Patrick Hand SC;Permanent Marker;Petemoss;Petit Formal Script;Pinyon Script;Playpen Sans;Playpen Sans Arabic;Playpen Sans Deva;Playpen Sans Hebrew;Playpen Sans Thai;Praise;Princess Sofia;Puppies Play;Quintessential;Qwigley;Qwitcher Grypen;Rancho;Redressed;Reenie Beanie;Rochester;Rock Salt;Romanesco;Rouge Script;Ruge Boogie;Ruthie;Sacramento;Sassy Frass;Satisfy;Schoolbell;Sedgwick Ave;Sedgwick Ave Display;Send Flowers;Shadows Into Light;Shadows Into Light Two;Shalimar;Short Stack;Slackside One;Smooch;Sofia;Solitreo;Splash;Square Peg;Sriracha;Stalemate;Style Script;Sue Ellen Francisco;Sunshiney;Swanky and Moo Moo;Tangerine;Tapestry;The Girl Next Door;The Nautigal;Twinkle Star;Updock;Vibur;Vujahday Script;Waiting for the Sunrise;Walter Turncoat;Water Brush;Waterfall;Whisper;WindSong;Yellowtail;Yesteryear;Yomogi;Yuji Hentaigana Akari;Yuji Hentaigana Akebono;Yuyu;Yuyu Short;Zeyada;Zhi Mang Xing'],
+  ['Affiche', 'Aboreto;Abril Fatface;ADLaM Display;Agbalumo;Agu Display;Akaya Kanadaka;Akaya Telivigala;Akronim;Aladin;Alfa Slab One;Alien Block;Alkatra;Allan;Almendra Display;Alumni Sans Inline One;Amarante;Angkor;Anybody;Arima;Asset;Astloch;Atma;Atomic Age;Aubrey;Audiowide;Autour One;Averia Gruesa Libre;Averia Libre;Averia Sans Libre;Averia Serif Libre;Badeen Display;Bagel Fat One;Bahiana;Bahianita;Bakbak One;Baloo 2;Baloo Bhai 2;Baloo Bhaijaan 2;Baloo Bhaina 2;Baloo Chettan 2;Baloo Da 2;Baloo Paaji 2;Baloo Tamma 2;Baloo Tammudu 2;Baloo Thambi 2;Balsamiq Sans;Bangers;Barriecito;Barrio;Battambang;Baumans;Bellota;Bellota Text;Big Shoulders;Big Shoulders Inline;Big Shoulders Stencil;Bigelow Rules;Bigshot One;Bitcount;Bitcount Grid Double;Bitcount Grid Double Ink;Bitcount Grid Single;Bitcount Grid Single Ink;Bitcount Ink;Bitcount Prop Double;Bitcount Prop Double Ink;Bitcount Prop Single;Bitcount Prop Single Ink;Bitcount Single;Bitcount Single Ink;Black And White Picture;Black Ops One;Blaka;Blaka Hollow;Blaka Ink;Bokor;Boldonse;Boogaloo;Bowlby One;Bowlby One SC;Bruno Ace;Bruno Ace SC;Bubblegum Sans;Buda|wght@300;Bungee;Bungee Hairline;Bungee Inline;Bungee Outline;Bungee Shade;Bungee Spice;Bungee Tint;Butcherman;Caacupe One;Cabin Sketch;Caesar Dressing;Calistoga;Caprasimo;Carter One;Castoro Titling;Ceviche One;Changa One;Chango;Chela One;Chelsea Market;Cherry Bomb One;Cherry Cream Soda;Cherry Swash;Chewy;Chicle;Chokokutai;Chonburi;Cinzel Decorative;Climate Crisis;Coda;Codystar;Coiny;Combo;Comfortaa;Comic Relief;Concert One;Contrail One;Coral Pixels;Corben;Creepster;Croissant One;Crushed;Cute Font;Dangrek;Darumadrop One;Dela Gothic One;Diplomata;Diplomata SC;Dokdo;Dynalight;DynaPuff;Eater;Elsie;Elsie Swash Caps;Emblema One;Emilys Candy;Erica One;Ewert;Exile;Expletus Sans;Farsan;Fascinate;Fascinate Inline;Faster One;Fasthand;Federant;Finger Paint;Flamenco;Flavors;Flow Block;Flow Circular;Flow Rounded;Foldit;Fontdiner Swanky;Forum;Freckle Face;Fredericka the Great;Freehand;Freeman;Frijole;Fruktur;Fugaz One;Funnel Display;Ga Maamli;Gabarito;Gajraj One;Galada;Galindo;Geist Pixel;Geostar;Geostar Fill;Germania One;Gideon Roman;Girassol;Glass Antiqua;Gluten;Goblin One;Goldman;Gorditas;Grandstander;Gravitas One;Grenze Gotisch;Griffy;Gugi;Hanalei;Hanalei Fill;Handjet;Happy Monkey;Henny Penny;Honk;Iceberg;Iceland;Irish Grover;Jacquard 12;Jacquard 12 Charted;Jacquard 24;Jacquard 24 Charted;Jacquarda Bastarda 9;Jacquarda Bastarda 9 Charted;Jacques Francois Shadow;Jaini;Jaini Purva;Jersey 10;Jersey 10 Charted;Jersey 15;Jersey 15 Charted;Jersey 20;Jersey 20 Charted;Jersey 25;Jersey 25 Charted;Jolly Lodger;Jomhuria;Joti One;Kablammo;Kalnia Glaze;Karantina;Katibeh;Kavoon;Keania One;Kelly Slab;Kenia;Kirang Haerang;Knewave;Konkhmer Sleokchher;Koulen;Kranky;Kumar One;Kumar One Outline;Lacquer;Lancelot;Langar;Lemon;Lemonada;Libertinus Keyboard;Libertinus Serif Display;Libre Barcode 128;Libre Barcode 128 Text;Libre Barcode 39;Libre Barcode 39 Extended;Libre Barcode 39 Extended Text;Libre Barcode 39 Text;Libre Barcode EAN13 Text;Life Savers;Lilita One;Lily Script One;Limelight;Lobster;Lobster Two;Londrina Outline;Londrina Shadow;Londrina Sketch;Londrina Solid;Love Ya Like A Sister;Luckiest Guy;Luxurious Roman;Macondo;Macondo Swash Caps;Manufacturing Consent;Margarine;Marhey;McLaren;MedievalSharp;Medula One;Megrim;Metal;Metal Mania;Metamorphous;Micro 5;Micro 5 Charted;Milonga;Miltonian;Miltonian Tattoo;Miniver;Modak;Modern Antiqua;Mogra;Moirai One;Monomakh;Monoton;Moo Lah Lah;Moul;Mountains of Christmas;MuseoModerno;Mystery Quest;Nabla;New Rocker;Nixie One;Nosifer;Nova Cut;Nova Flat;Nova Oval;Nova Round;Nova Script;Nova Slim;Nova Square;Odibee Sans;Offside;Oi;Oldenburg;Oleo Script;Oleo Script Swash Caps;Oregano;Orelega One;Original Surfer;Overlock;Overlock SC;Oxanium;Palette Mosaic;Paprika;Passero One;Passion One;Patua One;Phudu;Piedra;Pirata One;Pixelify Sans;Plaster;Playball;Pochaevsk;Poetsen One;Poiret One;Poller One;Pompiere;Ponnala;Ponomar;Poor Story;Potta One;Press Start 2P;Prosto One;Protest Guerrilla;Protest Revolution;Protest Riot;Protest Strike;Purple Purse;Racing Sans One;Rakkas;Raleway Dots;Rammetto One;Rampart One;Ranchers;Ranga;Ravi Prakash;Red Rose;Redacted;Redacted Script;Redaction 100;Redaction 35;Redaction 50;Redaction 70;Reggae One;Revalia;Ribeye;Ribeye Marrow;Righteous;Risque;Road Rage;Rock 3D;Rowdies;Rubik 80s Fade;Rubik Beastly;Rubik Broken Fax;Rubik Bubbles;Rubik Burned;Rubik Dirt;Rubik Distressed;Rubik Doodle Shadow;Rubik Doodle Triangles;Rubik Gemstones;Rubik Glitch;Rubik Glitch Pop;Rubik Iso;Rubik Lines;Rubik Maps;Rubik Marker Hatch;Rubik Maze;Rubik Microbe;Rubik Moonrocks;Rubik Pixels;Rubik Puddles;Rubik Scribble;Rubik Spray Paint;Rubik Storm;Rubik Vinyl;Rubik Wet Paint;Ruslan Display;Rye;Sail;Saira Stencil;Salsa;Sancreek;Sansita Swashed;Sarina;Seaweed Script;Sekuya;Sevillana;Shafarik;Shantell Sans;Shizuru;Shojumaru;Shrikhand;Sigmar;Sigmar One;Silkscreen;Simonetta;Single Day;Sirin Stencil;Skranji;Slackey;Smokum;Smythe;Sniglet;Snowburst One;Sofadi One;Sonsie One;Special Elite;Spicy Rice;Spirax;Squada One;Srisakdi;Staatliches;Stalinist One;Stardos Stencil;Supermercado One;Syne Tactile;Tagesschrift;Taprom;Tektur;Tillana;Tilt Neon;Tilt Prism;Tilt Warp;Tiny5;Tiny5 Duo;Titan One;Tourney;Trade Winds;Train One;Triodion;Trochut;Tulpen One;Turret Road;Uncial Antiqua;Underdog;Unica One;UnifrakturCook|wght@700;UnifrakturMaguntia;Unkempt;Unlock;Vampiro One;Viaoda Libre;Vibes;Vina Sans;Wallpoet;Warnes;Yarndings 12;Yarndings 12 Charted;Yarndings 20;Yarndings 20 Charted;Yatra One;Yeon Sung;Yeseva One;Zen Dots;Zen Loop;Zen Tokyo Zoo'],
+  ['Sans empattements', 'ABeeZee;Abel;Aclonica;Acme;Actor;Advent Pro;Afacad;Afacad Flux;Agdasima;Akatab;Akshar;Akt;Alan Sans;Alata;Alatsi;Albert Sans;Aldrich;Alef;Alegreya Sans;Alegreya Sans SC;Alexandria;Allerta;Allerta Stencil;Almarai;Alumni Sans;Alumni Sans Collegiate One;Alumni Sans Pinstripe;Alumni Sans SC;Amaranth;Amarna;Amiko;Anaheim;Ancizar Sans;Andika;Anek Bangla;Anek Devanagari;Anek Gujarati;Anek Gurmukhi;Anek Kannada;Anek Latin;Anek Malayalam;Anek Odia;Anek Tamil;Anek Telugu;Anta;Antic;Anton;Anton SC;Antonio;Anuphan;AR One Sans;Archivo;Archivo Black;Archivo Narrow;Arimo;Armata;Arsenal;Arsenal SC;Arya;Asap;Asap Condensed;Asap Sharp;Asimovian;Assistant;Asta Sans;Athiti;Atkinson Hyperlegible;Atkinson Hyperlegible Mono;Atkinson Hyperlegible Next;Average Sans;B612;Bai Jamjuree;Barlow;Barlow Condensed;Barlow Semi Condensed;Basic;Bayon;BBH Bartle;BBH Bogle;BBH Hegarty;Be Vietnam Pro;Bebas Neue;Beiruti;Belanosima;Belleza;BenchNine;Biryani;BIZ UDGothic;BIZ UDPGothic;Black Han Sans;Blinker;Bpmf Huninn;Bpmf Zihi Kai Std;Braah One;Bricolage Grotesque;Bubbler One;Bytesized;Cabin;Cabin Condensed;Cagliostro;Cairo;Cairo Play;Cal Sans;Cambay;Candal;Cantarell;Cantora One;Capriola;Carlito;Carme;Carrois Gothic;Carrois Gothic SC;Cascadia Code;Cascadia Mono;Catamaran;Chakra Petch;Changa;Chathura;Chau Philomene One;Chiron GoRound TC;Chiron Hei HK;Chivo;Chocolate Classical Sans;Clarity City;Comme;Commissioner;Convergence;Cossette Texte;Cossette Titre;Cuprum;Darker Grotesque;Days One;Denk One;Dhurjati;Didact Gothic;DM Sans;Do Hyeon;Dongle;Doppio One;Dorsa;Dosis;DotGothic16;Doto;Duru Sans;Economica;El Messiri;Electrolize;Elms Sans;Encode Sans;Encode Sans Condensed;Encode Sans Expanded;Encode Sans SC;Encode Sans Semi Condensed;Encode Sans Semi Expanded;Englebert;Epilogue;Epunda Sans;Estedad;Exo;Exo 2;Faculty Glyphic;Fahkwang;Familjen Grotesk;Farro;Federo;Figtree;Finlandica Headline;Finlandica Text;Fira Sans;Fira Sans Condensed;Fira Sans Extra Condensed;Firjar;Fjalla One;Francois One;Fredoka;Fresca;Funnel Sans;Fustat;Gafata;Galdeano;Gantari;Gasoek One;Gayathri;Geist;Gemunu Libre;Genos;Geo;Geologica;Geom;Geomini;Georama;GFS Neohellenic;Gidole;Gidugu;Glory;Golos Text;Google Sans;Google Sans Flex;Gothic A1;Gotu;Gowun Dodum;Gruppo;Gudea;Gurajada;Hammersmith One;Hanken Grotesk;Harmattan;Hedvig Letters Sans;Heebo;Hind;Hind Guntur;Hind Madurai;Hind Mysuru;Hind Siliguri;Hind Vadodara;Homenaje;Host Grotesk;Hubballi;Hubot Sans;Huninn;IBM Plex Sans;IBM Plex Sans Arabic;IBM Plex Sans Condensed;IBM Plex Sans Devanagari;IBM Plex Sans Hebrew;IBM Plex Sans JP;IBM Plex Sans KR;IBM Plex Sans Thai;IBM Plex Sans Thai Looped;Imprima;Inclusive Sans;Inder;Inria Sans;Instrument Sans;Inter;Inter Tight;Istok Web;Italiana;Jaldi;Jaro;Jockey One;Josefin Sans;Jost;Jua;Julius Sans One;Jura;K2D;Kanchenjunga;Kanit;Kantumruy Pro;Karla;Kdam Thmor Pro;Kedebideri;Khand;Khula;Kite One;Kodchasan;KoHo;Kosugi;Kosugi Maru;Kripa;Krona One;Krub;Kufam;Kulim Park;Kumbh Sans;Lalezar;Lato;League Gothic;League Spartan;Lexend;Lexend Deca;Lexend Exa;Lexend Giga;Lexend Mega;Lexend Peta;Lexend Tera;Lexend Zetta;Libertinus Sans;Libre Franklin;LINE Seed JP;Liter;Livvic;Lunasima;LXGW Marker Gothic;M PLUS 1;M PLUS 1p;M PLUS 2;M PLUS Code Latin;M PLUS Rounded 1c;M PLUS U;Mada;Madimi One;Magra;Mako;Mallanna;Mandali;Manjari;Manrope;Marmelad;Martel Sans;Marvel;Matangi;Matemasie;Maven Pro;Meera Inimai;Menbere;Merriweather Sans;Metrophobic;Michroma;Mina;Mingzat;Miranda Sans;Miriam Libre;Mitr;Mochiy Pop One;Mochiy Pop P One;Moderustic;Mohave;Molengo;Momo Signature;Momo Trust Display;Momo Trust Sans;Mona Sans;Monda;Monomaniac One;Montserrat;Montserrat Alternates;Montserrat Underline;Mooli;Moulpali;Mouse Memoirs;Mozilla Headline;Mozilla Text;Mukta;Mukta Mahee;Mukta Malar;Mukta Vaani;Mulish;Murecho;Nanum Gothic;Narnoor;Nata Sans;National Park;New Amsterdam;News Cycle;Niramit;Nobile;Nokora;Notable;Noto Kufi Arabic;Noto Music;Noto Sans;Noto Sans Adlam;Noto Sans Adlam Unjoined;Noto Sans Anatolian Hieroglyphs;Noto Sans Arabic;Noto Sans Armenian;Noto Sans Avestan;Noto Sans Balinese;Noto Sans Bamum;Noto Sans Bassa Vah;Noto Sans Batak;Noto Sans Bengali;Noto Sans Bhaiksuki;Noto Sans Brahmi;Noto Sans Buginese;Noto Sans Buhid;Noto Sans Canadian Aboriginal;Noto Sans Carian;Noto Sans Caucasian Albanian;Noto Sans Chakma;Noto Sans Cham;Noto Sans Cherokee;Noto Sans Chorasmian;Noto Sans Coptic;Noto Sans Cuneiform;Noto Sans Cypriot;Noto Sans Cypro Minoan;Noto Sans Deseret;Noto Sans Devanagari;Noto Sans Display;Noto Sans Duployan;Noto Sans Egyptian Hieroglyphs;Noto Sans Elbasan;Noto Sans Elymaic;Noto Sans Ethiopic;Noto Sans Georgian;Noto Sans Glagolitic;Noto Sans Gothic;Noto Sans Grantha;Noto Sans Gujarati;Noto Sans Gunjala Gondi;Noto Sans Gurmukhi;Noto Sans Hanifi Rohingya;Noto Sans Hanunoo;Noto Sans Hatran;Noto Sans Hebrew;Noto Sans HK;Noto Sans Imperial Aramaic;Noto Sans Indic Siyaq Numbers;Noto Sans Inscriptional Pahlavi;Noto Sans Inscriptional Parthian;Noto Sans Javanese;Noto Sans JP;Noto Sans Kaithi;Noto Sans Kannada;Noto Sans Kawi;Noto Sans Kayah Li;Noto Sans Kharoshthi;Noto Sans Khmer;Noto Sans Khojki;Noto Sans Khudawadi;Noto Sans KR;Noto Sans Lao;Noto Sans Lao Looped;Noto Sans Lepcha;Noto Sans Limbu;Noto Sans Linear A;Noto Sans Linear B;Noto Sans Lisu;Noto Sans Lydian;Noto Sans Mahajani;Noto Sans Malayalam;Noto Sans Mandaic;Noto Sans Manichaean;Noto Sans Marchen;Noto Sans Masaram Gondi;Noto Sans Mayan Numerals;Noto Sans Medefaidrin;Noto Sans Meetei Mayek;Noto Sans Mende Kikakui;Noto Sans Meroitic;Noto Sans Miao;Noto Sans Modi;Noto Sans Mongolian;Noto Sans Mono;Noto Sans Mro;Noto Sans Multani;Noto Sans Myanmar;Noto Sans Nabataean;Noto Sans Nag Mundari;Noto Sans Nandinagari;Noto Sans New Tai Lue;Noto Sans Newa;Noto Sans NKo;Noto Sans NKo Unjoined;Noto Sans Nushu;Noto Sans Ogham;Noto Sans Ol Chiki;Noto Sans Old Hungarian;Noto Sans Old Italic;Noto Sans Old North Arabian;Noto Sans Old Permic;Noto Sans Old Persian;Noto Sans Old Sogdian;Noto Sans Old South Arabian;Noto Sans Old Turkic;Noto Sans Oriya;Noto Sans Osage;Noto Sans Osmanya;Noto Sans Pahawh Hmong;Noto Sans Palmyrene;Noto Sans Pau Cin Hau;Noto Sans PhagsPa;Noto Sans Phoenician;Noto Sans Psalter Pahlavi;Noto Sans Rejang;Noto Sans Runic;Noto Sans Samaritan;Noto Sans Saurashtra;Noto Sans SC;Noto Sans Sharada;Noto Sans Shavian;Noto Sans Siddham;Noto Sans SignWriting;Noto Sans Sinhala;Noto Sans Sogdian;Noto Sans Sora Sompeng;Noto Sans Soyombo;Noto Sans Sundanese;Noto Sans Sunuwar;Noto Sans Syloti Nagri;Noto Sans Symbols;Noto Sans Symbols 2;Noto Sans Syriac;Noto Sans Syriac Eastern;Noto Sans Syriac Western;Noto Sans Tagalog;Noto Sans Tagbanwa;Noto Sans Tai Le;Noto Sans Tai Tham;Noto Sans Tai Viet;Noto Sans Takri;Noto Sans Tamil;Noto Sans Tamil Supplement;Noto Sans Tangsa;Noto Sans TC;Noto Sans Telugu;Noto Sans Thaana;Noto Sans Thai;Noto Sans Thai Looped;Noto Sans Tifinagh;Noto Sans Tirhuta;Noto Sans Ugaritic;Noto Sans Vai;Noto Sans Vithkuqi;Noto Sans Wancho;Noto Sans Warang Citi;Noto Sans Yi;Noto Sans Zanabazar Square;Noto Traditional Nushu;Noto Znamenny Musical Notation;NTR;Numans;Nunito;Nunito Sans;Nuosu SIL;Ojuju;Onest;Open Sans;Orbit;Orbitron;Orienta;Oswald;Outfit;Overpass;Oxygen;Padauk;Palanquin;Palanquin Dark;Parkinsans;Pathway Extreme;Pathway Gothic One;Pattaya;Pavanam;Paytone One;Philosopher;Play;Pliant;Plus Jakarta Sans;Pontano Sans;Poppins;Port Lligat Sans;Pragati Narrow;Preahvihear;Prompt;Proza Libre;PT Sans;PT Sans Caption;PT Sans Narrow;Public Sans;Puritan;Qahiri;Quantico;Quattrocento Sans;Questrial;Quicksand;Radio Canada;Radio Canada Big;Rajdhani;Raleway;Ramabhadra;Rambla;Rationale;Readex Pro;Recursive;Red Hat Display;Red Hat Text;Reddit Sans;Reddit Sans Condensed;Reem Kufi;Reem Kufi Fun;Reem Kufi Ink;REM;Rethink Sans;Roboto;Roboto Condensed;Roboto Flex;RocknRoll One;Ropa Sans;Rosario;Rubik;Rubik Mono One;Ruda;Ruluko;Rum Raisin;Russo One;Saira;Saira Condensed;Saira Extra Condensed;Saira Semi Condensed;Sankofa Display;Sansation;Sansita;Sarabun;Sarala;Sarpanch;Savate;Sawarabi Gothic;Scada;Schibsted Grotesk;Science Gothic;Scoutie Sans;Secular One;Sen;Seymour One;Shanti;Share;Share Tech;Shippori Antique;Shippori Antique B1;Signika;Signika Negative;Sintony;Sirivennela;Six Caps;Smooch Sans;SN Pro;Snippet;Sofia Sans;Sofia Sans Condensed;Sofia Sans Extra Condensed;Sofia Sans Semi Condensed;Sono;Sora;Sour Gummy;Source Sans 3;Space Grotesk;Special Gothic;Special Gothic Condensed One;Special Gothic Expanded One;Spinnaker;Spline Sans;Stack Sans Headline;Stack Sans Notch;Stack Sans Text;Stick;Stick No Bills;Story Script;Strait;Strichpunkt Sans;Stylish;Sulphur Point;Sunflower|wght@300;SUSE;SUSE Mono;Syncopate;Syne;Tac One;Tajawal;TASA Explorer;TASA Orbiter;Tauri;Teachers;Teko;Telex;Tenali Ramakrishna;Tenor Sans;Text Me One;Thasadith;TikTok Sans;Timmana;Tirra;Titillium Web;Tomorrow;Trispace;Truculenta;Tsukimi Rounded;Tuffy;Ubuntu;Ubuntu Condensed;Ubuntu Sans;Unbounded;Urbanist;Valley Sans;Varela;Varela Round;Varta;Vazirmatn;Vend Sans;Viga;Voces;Voltaire;WDXL Lubrifont JP N;WDXL Lubrifont SC;WDXL Lubrifont TC;Wendy One;Winky Rough;Winky Sans;Wire One;Wix Madefor Display;Wix Madefor Text;Work Sans;Xmind;Yaldevi;Yanone Kaffeesatz;Yantramanav;Ysabeau;Ysabeau Infant;Ysabeau Office;Ysabeau SC;Yusei Magic;Zain;Zalando Sans;Zalando Sans Expanded;Zalando Sans SemiExpanded;ZCOOL KuaiLe;ZCOOL QingKe HuangYou;ZCOOL XiaoWei;Zen Kaku Gothic Antique;Zen Kaku Gothic New;Zen Kurenaido;Zen Maru Gothic'],
+  ['Avec empattements', 'Abhaya Libre;Abyssinica SIL;Adamina;Alegreya;Alegreya SC;Aleo;Alice;Alike;Alike Angular;Alkalami;Almendra;Almendra SC;Alyamama;Amethysta;Amiri;Amiri Quran;Ancizar Serif;Andada Pro;Annapurna SIL;Antic Didone;Antic Slab;Aoboshi One;Arapey;Arbutus;Arbutus Slab;Aref Ruqaa;Aref Ruqaa Ink;Artifika;Arvo;Asar;Asul;Average;Bacasime Antique;Balthazar;Baskervville;Baskervville SC;Belgrano;Bellefair;Benne;Bentham;Besley;Bevan;BhuTuka Expanded One;BioRhyme;BioRhyme Expanded;Bitter;BIZ UDMincho;BIZ UDPMincho;BJCree;Bodoni Moda;Bodoni Moda SC;Bona Nova;Bona Nova SC;Brawler;Bree Serif;Brygada 1918;Buenard;Cactus Classical Serif;Caladea;Cambo;Cantata One;Cardo;Castoro;Caudex;Charis SIL;Chiron Sung HK;Cinzel;Copse;Cormorant;Cormorant Garamond;Cormorant Infant;Cormorant SC;Cormorant Unicase;Cormorant Upright;Coustard;Crete Round;Crimson Pro;Crimson Text;Cutive;Dai Banna SIL;Danfo;David Libre;Della Respira;Diphylleia;DM Serif Display;DM Serif Text;Domine;Donegal One;EB Garamond;Eczar;Enriqueta;Epunda Slab;Esteban;Fanwood Text;Fauna One;Faustina;Fenix;Fjord One;Frank Ruhl Libre;Fraunces;Gabriela;Gelasio;Gentium Book Plus;Gentium Plus;GFS Didot;Gilda Display;Glegoo;Gloock;Goudy Bookletter 1911;Gowun Batang;Graduate;Grandiflora One;Grenze;Gulzar;Gupter;Habibi;Hahmlet;Halant;Hanuman;Headland One;Hedvig Letters Serif;Hepta Slab;Hina Mincho;Holtwood One SC;Ibarra Real Nova;IBM Plex Serif;Idiqlat;IM Fell Double Pica;IM Fell Double Pica SC;IM Fell DW Pica;IM Fell DW Pica SC;IM Fell English;IM Fell English SC;IM Fell French Canon;IM Fell French Canon SC;IM Fell Great Primer;IM Fell Great Primer SC;Imbue;Inika;Inknut Antiqua;Inria Serif;Instrument Serif;Isometra;Jacques Francois;Joan;Jomolhari;Josefin Slab;Judson;Junge;Kadwa;Kaisei Decol;Kaisei HarunoUmi;Kaisei Opti;Kaisei Tokumin;Kalnia;Kameron;Karma;Kay Pho Du;Kiwi Maru;Koh Santepheap;Kotta One;Kreon;Kurale;Labrada;Laila;Lateef;Ledger;Libertinus Serif;Libre Baskerville;Libre Bodoni;Libre Caslon Condensed;Libre Caslon Display;Libre Caslon Text;Linden Hill;Lisu Bosa;Literata;Lora;Lusitana;Lustria;Maiden Orange;Maitree;Maname;Manuale;Marcellus;Marcellus SC;Markazi Text;Marko One;Martel;Mate;Mate SC;Merriweather;Mirza;Montaga;Montagu Slab;Montenegrin Gothic One;Namdhinggo;Nanum Myeongjo;Neuton;New Tegomin;Newsreader;Noticia Text;Noto Naskh Arabic;Noto Nastaliq Urdu;Noto Rashi Hebrew;Noto Serif;Noto Serif Ahom;Noto Serif Armenian;Noto Serif Balinese;Noto Serif Bengali;Noto Serif Devanagari;Noto Serif Display;Noto Serif Dives Akuru;Noto Serif Dogra;Noto Serif Ethiopic;Noto Serif Georgian;Noto Serif Grantha;Noto Serif Gujarati;Noto Serif Gurmukhi;Noto Serif Hebrew;Noto Serif Hentaigana;Noto Serif HK;Noto Serif JP;Noto Serif Kannada;Noto Serif Khitan Small Script;Noto Serif Khmer;Noto Serif Khojki;Noto Serif KR;Noto Serif Lao;Noto Serif Makasar;Noto Serif Malayalam;Noto Serif NP Hmong;Noto Serif Old Uyghur;Noto Serif Oriya;Noto Serif Ottoman Siyaq;Noto Serif SC;Noto Serif Sinhala;Noto Serif Tamil;Noto Serif Tangut;Noto Serif TC;Noto Serif Telugu;Noto Serif Thai;Noto Serif Tibetan;Noto Serif Todhri;Noto Serif Toto;Noto Serif Vithkuqi;Noto Serif Yezidi;Odor Mean Chey;Old Standard TT;Oranienbaum;Ovo;Padyakke Expanded One;Parastoo;Peddana;Peralta;Petrona;Piazzolla;Platypi;Playfair;Playfair Display;Playfair Display SC;Podkova;Poltawski Nowy;Poly;Port Lligat Slab;Prata;Pridi;Prociono;PT Serif;PT Serif Caption;Quando;Quattrocento;Radley;Ramaraja;Ramsina;Rasa;Redaction;Redaction 10;Redaction 20;Rhodium Libre;Roboto Serif;Roboto Slab;Rokkitt;Rosarivo;Rozha One;Rufina;Ruwudu;Sahitya;Sanchez;Sawarabi Mincho;Scheherazade New;Scope One;Sedan;Sedan SC;Shippori Mincho;Shippori Mincho B1;Slabo 13px;Slabo 27px;Solway;Song Myung;Sorts Mill Goudy;Source Serif 4;Spectral;Spectral SC;Sree Krushnadevaraya;Stint Ultra Condensed;Stint Ultra Expanded;STIX Two Text;Stoke;Suez One;Sumana;Sura;Suranna;Suravaram;Suwannaphum;Tai Heritage Pro;Taviraj;Texturina;Tienne;Tinos;Tiro Bangla;Tiro Devanagari Hindi;Tiro Devanagari Marathi;Tiro Devanagari Sanskrit;Tiro Gurmukhi;Tiro Kannada;Tiro Tamil;Tiro Telugu;Trirong;Trocchi;Trykker;Uchen;Ultra;Unna;UoqMunThenKhung;Vast Shadow;Vesper Libre;Vidaloka;Volkhov;Vollkorn;Vollkorn SC;Wellfleet;Wittgenstein;Young Serif;Yrsa;Yuji Boku;Yuji Mai;Yuji Syuku;Zen Antique;Zen Antique Soft;Zen Old Mincho;Zilla Slab;Zilla Slab Highlight'],
+  ['Chasse fixe', 'Anonymous Pro;Azeret Mono;B612 Mono;Chivo Mono;Courier Prime;Cousine;Cutive Mono;Datatype;DM Mono;Fira Code;Fira Mono;Fragment Mono;Geist Mono;Google Sans Code;Hibur Mono;IBM Plex Mono;Inconsolata;Intel One Mono;Iosevka Charon;Iosevka Charon Mono;JetBrains Mono;Kode Mono;Lekton;Libertinus Mono;Lilex;LXGW WenKai Mono TC;M PLUS 1 Code;Major Mono Display;Martian Mono;Monofett;Nova Mono;Overpass Mono;Oxygen Mono;PT Mono;Red Hat Mono;Reddit Mono;Roboto Mono;Share Tech Mono;Sixtyfour;Sixtyfour Convergence;Sometype Mono;Source Code Pro;Space Mono;Spline Sans Mono;Syne Mono;Ubuntu Mono;Ubuntu Sans Mono;Victor Mono;VT323;Workbench;Xanh Mono']
 ];
 const SW_SAMPLE = 'Shut up & guess!';
+const SW_FONT_OPTS = GF_LIST.flatMap(([cat, list]) => list.split(';').map(x => { const [name, spec = ''] = x.split('|'); return { cat, name, spec }; }));
 const swFontsLoaded = new Set();
-function swLoadFont(name, spec, sample){
-  const key = name + '|' + (spec || '') + '|' + (sample ? 1 : 0);
+// seulement les lettres du titre (paramètre text) : quelques Ko par police, on peut en essayer beaucoup très vite
+function swLoadFont(name, spec){
+  const key = name + '|' + spec;
   if (swFontsLoaded.has(key)) return Promise.resolve(true);
   swFontsLoaded.add(key);
   return new Promise(res => {
     const l = document.createElement('link'); l.rel = 'stylesheet';
-    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name) + (spec ? ':' + spec : '') + (sample ? '&text=' + encodeURIComponent(sample) : '') + '&display=swap';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name) + (spec ? ':' + spec : '') + '&text=' + encodeURIComponent(SW_SAMPLE) + '&display=swap';
     l.onload = () => res(true); l.onerror = () => { swFontsLoaded.delete(key); l.remove(); res(false); };
     document.head.append(l);
   });
 }
 function swCurrentFont(){ try { return JSON.parse(LS.get('bt_font') || 'null')?.name || 'Nanum Pen Script'; } catch { return 'Nanum Pen Script'; } }
-async function swApplyFont(name, spec, weight){
-  const ok = await swLoadFont(name, spec, false);
-  if (!ok) { toast('Police « ' + name + ' » introuvable chez Google Fonts (vérifie le nom exact).', true); return; }
-  swSet('--brand-font', "'" + name.replace(/'/g, '') + "', cursive"); swSet('--brand-weight', String(weight || 400));
-  LS.set('bt_font', JSON.stringify({ name, spec: spec || '' })); swSave();
-  document.querySelectorAll('#swFonts button').forEach(b => b.classList.toggle('on', b.dataset.font === name));
+async function swApplyFont(i){
+  const o = SW_FONT_OPTS[i]; if (!o) return;
+  $('#swFont').value = String(i);
+  const ok = await swLoadFont(o.name, o.spec);
+  if (+$('#swFont').value !== i) return; // une autre police a été choisie entre-temps
+  if (!ok) { toast('Police « ' + o.name + ' » indisponible.', true); return; }
+  swSet('--brand-font', "'" + o.name + "', cursive"); swSet('--brand-weight', o.spec.startsWith('wght@') ? o.spec.slice(5) : '400');
+  LS.set('bt_font', JSON.stringify({ name: o.name, spec: o.spec })); swSave();
 }
 function swRenderFonts(){
-  const box = $('#swFonts'); if (box.childElementCount) return;
-  const cur = swCurrentFont();
-  for (const [name, spec, weight] of SW_FONTS) {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.font = name; b.classList.toggle('on', name === cur);
-    const big = document.createElement('big'); big.textContent = SW_SAMPLE; big.style.fontFamily = "'" + name + "', cursive"; big.style.fontWeight = weight || 400;
-    const sm = document.createElement('small'); sm.textContent = name;
-    b.append(big, sm); b.onclick = () => swApplyFont(name, spec, weight);
-    box.append(b); swLoadFont(name, spec, SW_SAMPLE); // aperçu : seulement les lettres du titre (léger)
+  const sel = $('#swFont');
+  if (!sel.options.length) {
+    let grp = null;
+    SW_FONT_OPTS.forEach((o, i) => {
+      if (!grp || grp.label !== o.cat) { grp = document.createElement('optgroup'); grp.label = o.cat; sel.append(grp); }
+      grp.append(new Option(o.name, String(i)));
+    });
+    $('#swFontCount').textContent = SW_FONT_OPTS.length + ' polices Google';
   }
+  const cur = swCurrentFont(), i = SW_FONT_OPTS.findIndex(o => o.name === cur);
+  if (i >= 0) sel.value = String(i);
 }
+$('#swFont').onchange = ev => swApplyFont(+ev.target.value);
+$('#swFPrev').onclick = () => swApplyFont((+$('#swFont').value - 1 + SW_FONT_OPTS.length) % SW_FONT_OPTS.length);
+$('#swFNext').onclick = () => swApplyFont((+$('#swFont').value + 1) % SW_FONT_OPTS.length);
 $('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
-$('#swOther').onsubmit = ev => { ev.preventDefault(); const n = $('#swOtherIn').value.trim().replace(/\s+/g, ' '); if (n) swApplyFont(n, '', 400); };
 $('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
 $('#swClose').onclick = () => { $('#swPanel').hidden = true; };
 $('#swReset').onclick = () => {
   for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) swRoot.style.removeProperty(v);
-  LS.del('bt_theme'); LS.del('bt_font'); swRender(); updateFavicon(); $('#swScale').value = 1;
-  document.querySelectorAll('#swFonts button').forEach(b => b.classList.toggle('on', b.dataset.font === 'Nanum Pen Script'));
+  LS.del('bt_theme'); LS.del('bt_font'); swRender(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
 };
 $('#swCopy').onclick = async () => {
-  const txt = SW_VARS.map(([v, label]) => v + ': ' + swGet(v) + ';  /* ' + label + ' */').join('\n')
+  const txt = SW_VARS.map(([v, label]) => label + ' : ' + swGet(v)).join('\n')
     + '\nPolice du titre : ' + swCurrentFont() + ' (taille × ' + (swGet('--brand-scale') || 1) + ')';
   try { await navigator.clipboard.writeText(txt); toast('Couleurs copiées : colle-les dans le chat avec Claude.'); }
   catch { toast('Copie impossible : fais une capture d\'écran du nuancier.', true); }
