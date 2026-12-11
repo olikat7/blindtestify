@@ -9,9 +9,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <style>
+  /* couleurs : toutes ici (le nuancier les change en direct) ; fond blanc par défaut */
   :root{
-    --bg:#121212; --panel:#181818; --panel2:#282828; --line:#333333;
-    --text:#ffffff; --muted:#b3b3b3; --accent:#8cf037; --accent2:#a6f562; --danger:#f15e6c;
+    --bg:#ffffff; --panel:#f5f5f7; --panel2:#ebebef; --line:#dddde3;
+    --text:#16161a; --muted:#63636e; --accent:#8cf037; --on-accent:#111111; --accent-text:#3a8a00;
+    --game-top:#eaf7dc; --danger:#e5484d; --mute:#e6e6ea; --mute-fg:#6e6e78; --warn:#f59e0b;
+    /* dérivées : suivent les couleurs ci-dessus */
+    --accent2:color-mix(in srgb, var(--accent) 85%, var(--text));
+    --track:color-mix(in srgb, var(--text) 16%, transparent);
+    --hover:color-mix(in srgb, var(--text) 7%, transparent);
+    --play-bg:var(--text); --play-fg:var(--bg);
+    --shadow:rgba(0,0,0,.18);
     --radius:10px;
   }
   *{box-sizing:border-box}
@@ -22,16 +30,17 @@
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
   button{font:inherit;color:inherit;cursor:pointer}
   input{font:inherit}
-  a{color:var(--accent2)}
+  a{color:var(--accent-text)}
 
   /* ---------- header ---------- */
   header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--panel)}
   /* Nanum Pen Script : écriture au feutre, plus petite à taille égale, d'où la taille plus grande */
-  .brand{font-family:'Nanum Pen Script',cursive;font-weight:400;font-size:38px;line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
+  .brand{font-family:var(--brand-font,'Nanum Pen Script',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,1));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:50%}
+  #logoSvg .lg-bg{fill:var(--text)}
   body.playing .brand svg{animation:beat 1.2s ease-out infinite} /* pendant la lecture : un halo bat au rythme */
-  @keyframes beat{0%{box-shadow:0 0 0 0 rgba(140,240,55,.55)}100%{box-shadow:0 0 0 9px rgba(140,240,55,0)}}
+  @keyframes beat{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent)}100%{box-shadow:0 0 0 9px transparent}}
   @media (prefers-reduced-motion:reduce){.brand svg{animation:none}}
   header .spacer{flex:1}
   .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;display:flex;align-items:center;gap:8px;max-width:340px}
@@ -45,37 +54,37 @@
   #statsBox{display:none !important}
   @property --p{syntax:'<angle>';inherits:true;initial-value:0deg} /* hérité : le cercle (::before) suit la valeur du bouton */
   .startmic{position:relative;width:min(56vw,36vh);height:min(56vw,36vh);width:min(56vw,34dvh);height:min(56vw,34dvh);margin:22px auto 6px;
-            border:none;border-radius:50%;padding:0;place-items:center;background:var(--accent);color:#000;transition:background .3s,--p .5s linear;
+            border:none;border-radius:50%;padding:0;place-items:center;background:var(--accent);color:var(--on-accent);transition:background .3s,--p .5s linear;
             box-shadow:0 0 0 7px var(--bg)}
   .startmic::before{content:'';position:absolute;inset:-14px;border-radius:50%;z-index:-1;
-            background:conic-gradient(var(--accent) 0 var(--p), rgba(255,255,255,.14) var(--p) 360deg)}
+            background:conic-gradient(var(--accent) 0 var(--p), var(--track) var(--p) 360deg)}
   .startmic svg{width:42%;height:42%}
   .startmic .i-play{display:none;width:46%;height:46%}
-  .startmic.loading{background:#2e2e2e;color:#cfcfcf;cursor:wait}
-  .startmic.loading.spin::before{background:conic-gradient(var(--accent) 0 70deg, rgba(255,255,255,.14) 70deg 360deg);animation:spin 1s linear infinite}
+  .startmic.loading{background:var(--mute);color:var(--mute-fg);cursor:wait}
+  .startmic.loading.spin::before{background:conic-gradient(var(--accent) 0 70deg, var(--track) 70deg 360deg);animation:spin 1s linear infinite}
   .startmic.ready{--p:360deg;box-shadow:none}
   .startmic.ready::before{display:none} /* prêt : plus de cercle (il ne sert qu'au chargement, au temps, à la voix) */
   .startmic.ready .i-mic{display:none}
   .startmic.ready .i-play{display:block}
   .startmic.ready:active{transform:scale(.96)}
   /* boutons comme dans Spotify / Deezer : icônes blanches sans fond ; lecture / pause dans un rond blanc */
-  .mbtn{width:52px;height:52px;border:none;background:none;color:#fff;display:grid;place-items:center;padding:0;border-radius:50%}
+  .mbtn{width:52px;height:52px;border:none;background:none;color:var(--text);display:grid;place-items:center;padding:0;border-radius:50%}
   .mbtn svg{width:28px;height:28px}
   .mbtn:active{transform:scale(.92);opacity:.7}
-  #mPlay{width:68px;height:68px;background:#fff;color:#000}
+  #mPlay{width:68px;height:68px;background:var(--play-bg);color:var(--play-fg)}
   #mPlay svg{width:40px;height:40px}
   .mbtn svg{width:32px;height:32px}
   .mbtn .i-play{display:none} .mbtn.paused .i-play{display:block} .mbtn.paused .i-pause{display:none}
   .menu{position:fixed;top:56px;right:10px;z-index:60;display:flex;flex-direction:column;min-width:230px;padding:6px;
-        background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px #000c}
+        background:var(--panel2);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px var(--shadow)}
   .menu[hidden]{display:none}
   .menu.game{top:calc(env(safe-area-inset-top) + 54px)}
   .gtop{display:none}
   .menu button{background:none;border:none;color:var(--text);text-align:left;padding:13px 16px;border-radius:9px;font-size:16px}
-  .menu button:active,.menu button:hover{background:#ffffff14}
+  .menu button:active,.menu button:hover{background:var(--hover)}
   .iconbtn:hover{color:var(--text);background:var(--panel2)}
-  .dot{width:8px;height:8px;border-radius:50%;background:#666}
-  .dot.ok{background:#8cf037}.dot.wait{background:#facc15}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .dot.ok{background:var(--accent)}.dot.wait{background:#facc15}
 
   main{overflow:auto;position:relative}
   .view{display:none;min-height:100%}
@@ -94,11 +103,11 @@
   code.copy{display:inline-block;background:var(--panel2);border:1px solid var(--line);padding:3px 8px;border-radius:6px;color:var(--text);cursor:pointer}
   .field-in{display:flex;gap:10px;margin-top:16px}
   .field-in input{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:10px 12px}
-  .btn{background:var(--accent);color:#000;border:none;border-radius:999px;padding:11px 26px;font-weight:700;transition:transform .1s,background .1s}
+  .btn{background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:11px 26px;font-weight:700;transition:transform .1s,background .1s}
   .btn:hover{background:var(--accent2);transform:scale(1.04)}
-  .btn.ghost{background:transparent;color:var(--text);border:1px solid #7c7c7c}
-  .btn.ghost:hover{border-color:#fff;background:transparent}
-  .warn{background:#3a1d24;border:1px solid #6b2a3a;color:#ffd0d8;border-radius:8px;padding:10px 12px;margin-bottom:16px}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid color-mix(in srgb, var(--text) 45%, transparent)}
+  .btn.ghost:hover{border-color:var(--text);background:transparent}
+  .warn{background:color-mix(in srgb, var(--danger) 10%, var(--bg));border:1px solid color-mix(in srgb, var(--danger) 40%, var(--bg));color:var(--text);border-radius:8px;padding:10px 12px;margin-bottom:16px}
 
   /* ---------- playlist picker ---------- */
   .picker{padding:28px 28px 40px}
@@ -110,7 +119,7 @@
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
   .pl{background:var(--panel);border:1px solid transparent;border-radius:var(--radius);padding:12px;text-align:left}
   .pl:hover{background:var(--panel2);border-color:var(--line)}
-  .pl .img{aspect-ratio:1;border-radius:8px;background:var(--panel2) center/cover;margin-bottom:10px;box-shadow:0 8px 20px #0007}
+  .pl .img{aspect-ratio:1;border-radius:8px;background:var(--panel2) center/cover;margin-bottom:10px;box-shadow:0 8px 20px var(--shadow)}
   .pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pl small{color:var(--muted)}
   .empty{color:var(--muted);padding:30px 0}
@@ -130,11 +139,11 @@
   /* « Titre » aligné sur le haut de la pochette, et tout ancré en haut : la pochette ne bouge plus
      quand la réponse apparaît (avant, le bloc se recentrait verticalement et la pochette glissait de quelques pixels) */
   .stage{min-height:100%;display:flex;align-items:flex-start;align-content:flex-start;justify-content:center;gap:48px;padding:40px 32px 32px;flex-wrap:wrap;
-         background:linear-gradient(180deg, #2a2a2a 0%, var(--bg) 70%)}
+         background:linear-gradient(180deg, var(--panel2) 0%, var(--bg) 70%)}
   /* écran d'accueil et écran de fin : toujours centrés */
   .stage:has(> .welcome:not([hidden])), .stage:has(> .endbox:not([hidden])){align-items:center;align-content:center}
   .cover{width:min(380px,70vw,40vh);aspect-ratio:1;border-radius:12px;overflow:hidden;border:none;padding:0;background:var(--panel2);
-         box-shadow:0 20px 50px #000a;position:relative}
+         box-shadow:0 20px 50px var(--shadow);position:relative}
   .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s, transform .5s}
   .cover.masked img{filter:blur(38px) saturate(1.3);transform:scale(1.35)}
   .cover .q{position:absolute;inset:0;display:grid;place-items:center;font-size:110px;font-weight:900;color:#fff9;text-shadow:0 4px 30px #000;transition:opacity .4s;pointer-events:none}
@@ -145,22 +154,22 @@
   .val{display:block;background:none;border:none;padding:2px 0;text-align:left;width:100%;transition:filter .4s;user-select:none}
   .val.title{font-size:38px;font-weight:800;line-height:1.15}
   .val.artist{font-size:24px;font-weight:600}
-  .val.album{font-size:19px;color:#d6d6e0}
-  .val.year{font-size:19px;color:#d6d6e0}
+  .val.album{font-size:19px;color:color-mix(in srgb, var(--text) 80%, var(--bg))}
+  .val.year{font-size:19px;color:color-mix(in srgb, var(--text) 80%, var(--bg))}
   .vrow{padding:2px 0}
   .vrow .val{display:inline;width:auto;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone}
   .vrow.title{line-height:1.15}
   .val.title.long{font-size:30px} /* titre très long : un peu plus petit */
   .mark{display:inline-grid;vertical-align:middle;margin:-4px 0 0 12px;width:28px;height:28px;border-radius:50%;border:none;place-items:center;font-size:16px;font-weight:800;line-height:1;cursor:pointer;padding:0}
   .mark[hidden]{display:none}
-  .mark.ok{background:var(--accent);color:#000}
-  .mark.ko{background:#3a2626;color:#f15e6c}
+  .mark.ok{background:var(--accent);color:var(--on-accent)}
+  .mark.ko{background:color-mix(in srgb, var(--danger) 15%, var(--bg));color:var(--danger)}
   .mark.ok::before{content:'✓'} .mark.ko::before{content:'✗'}
   .guess{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
   .whstat{margin-top:16px;font-size:13px;color:var(--muted)}
-  .whstat i{display:inline-block;vertical-align:middle;width:120px;height:4px;border-radius:2px;background:#333;margin-left:8px;overflow:hidden}
+  .whstat i{display:inline-block;vertical-align:middle;width:120px;height:4px;border-radius:2px;background:var(--line);margin-left:8px;overflow:hidden}
   .whstat i b{display:block;height:100%;background:var(--accent);transition:width .3s}
-  .prunenote{font-size:13px;color:#ffd58a;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .prunenote{font-size:13px;color:color-mix(in srgb, var(--warn) 65%, var(--text));display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .prunenote .btn{padding:5px 12px;font-size:13px}
   .val.masked{filter:blur(13px)}
   .instant .val, .instant .cover img, .instant .cdbar i{transition:none!important}
@@ -171,77 +180,77 @@
   /* rangée du micro, sous la pochette et les infos ; isolation : l'anneau (derrière le bouton) reste visible */
   .answer{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:-16px;isolation:isolate;text-align:center}
   #meta[hidden] + .answer{display:none}
-  .mic{display:flex;align-items:center;gap:10px;background:var(--accent);color:#000;border:none;border-radius:999px;padding:12px 24px;font-weight:700;flex:none;transition:transform .1s}
+  .mic{display:flex;align-items:center;gap:10px;background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:12px 24px;font-weight:700;flex:none;transition:transform .1s}
   .mic:hover{transform:scale(1.04);background:var(--accent2)}
-  .mic:disabled{background:#3a3a3a;color:#888;cursor:default;transform:none}
-  .mic.on{background:#f15e6c;color:#fff;animation:pulse 1.1s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 #f15e6c99}70%{box-shadow:0 0 0 14px #f15e6c00}100%{box-shadow:0 0 0 0 #f15e6c00}}
+  .mic:disabled{background:var(--mute);color:var(--mute-fg);cursor:default;transform:none}
+  .mic.on{background:var(--danger);color:#fff;animation:pulse 1.1s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent)}70%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
   .heard{color:var(--muted);font-style:italic;min-width:0}
   .typed{display:none}
-  .heard.ignored{color:#666}
+  .heard.ignored{color:var(--muted)}
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
-  .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:#000;--ring:#8cf037;
+  .mic.ear{width:min(150px,17vh);height:min(150px,17vh);padding:0;justify-content:center;border-radius:50%;background:var(--accent);color:var(--on-accent);--ring:var(--accent);
            --gap:4px;--rw:4px;--rv:4px} /* anneau fin, même trait que le cercle de l'analyse */
   /* l'anneau : collé au micro (2 px d'écart), il s'épaissit avec le volume, jusqu'à 10 px */
   /* même écart (4 px) que le rond qui tourne pendant l'analyse */
   /* anneau = pseudo-élément derrière le bouton : épaisseur = --rw + volume (--lvl de 0 à 1) × --rv ;
      il se vide depuis midi dans le sens horaire (--el : angle écoulé, de 0 à 360°) ; écart sombre entre bouton et anneau */
-  .mic.ear{box-shadow:0 0 0 var(--gap) #141414}
+  .mic.ear{box-shadow:0 0 0 var(--gap) var(--bg)}
   .mic.ear:hover{transform:none}
   /* l'anneau se vide en continu : --el (angle écoulé) est animé entre deux mises à jour du chrono (toutes les 250 ms) */
   @property --el{syntax:'<angle>';inherits:true;initial-value:0deg}
   .mic.ear{transition:--el .26s linear}
   .mic.ear::before{content:'';position:absolute;inset:calc(-1 * (var(--gap) + var(--rw) + var(--lvl, 0) * var(--rv)));border-radius:50%;z-index:-1;
                    background:conic-gradient(transparent 0 var(--el, 0deg), var(--ring) var(--el, 0deg) 360deg);transition:inset .09s linear}
-  .mic.ear.loud{--ring:#f59e0b}
-  .mic.ear.off,.mic.ear.hold{--ring:#4a4a4a}
+  .mic.ear.loud{--ring:var(--warn)}
+  .mic.ear.off,.mic.ear.hold{--ring:color-mix(in srgb, var(--mute-fg) 45%, var(--mute))}
   .mic.ear.busy{box-shadow:none}
   .mic.ear.busy::before{display:none}
   .mic.ear.talk::before{background:var(--ring)} /* pendant que tu parles : anneau complet, il suit le volume de ta voix */
   /* iPhone, « appuyer pour répondre » : rouge et pulsant pendant que le micro écoute */
-  .mic.ear.talk{background:#f15e6c;color:#fff;--ring:#f15e6c;--rv:14px}
+  .mic.ear.talk{background:var(--danger);color:#fff;--ring:var(--danger);--rv:14px}
   .mic.ear svg{width:40%;height:40%}
   .mic.ear #micLabel{display:none}
   .mic.ear .slash{display:none}
-  .mic.ear.off{background:#2e2e2e;color:#9a9a9a;animation:none}
-  .mic.ear.off:hover{background:#3a3a3a}
+  .mic.ear.off{background:var(--mute);color:var(--mute-fg);animation:none}
+  .mic.ear.off:hover{background:color-mix(in srgb, var(--mute) 85%, var(--text))}
   .mic.ear.off .slash{display:inline}
   /* micro fermé pendant l'analyse (rond qui tourne) ou pendant l'annonce (grisé) */
   .mic.ear{position:relative}
-  .mic.ear.busy,.mic.ear.hold{background:#2e2e2e;color:#cfcfcf;animation:none}
-  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid rgba(140,240,55,.18);
+  .mic.ear.busy,.mic.ear.hold{background:var(--mute);color:var(--mute-fg);animation:none}
+  .mic.ear.busy::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid color-mix(in srgb, var(--accent) 22%, transparent);
                        border-top-color:var(--accent);animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   @keyframes blink{50%{opacity:.25}}
   .meter{height:4px;background:var(--panel2);border-radius:2px;overflow:hidden;margin-top:12px;max-width:260px}
   .meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
-  .meter i.hot{background:#f59e0b}
-  .earlog{margin-top:12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#8a8a8a;background:#0c0c0c;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:520px}
+  .meter i.hot{background:var(--warn)}
+  .earlog{margin-top:12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:520px}
   .earlog div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .earlog .act{color:var(--accent)}
-  .earlog .err{color:#f15e6c}
-  .loudwarn{margin-top:10px;background:#3b2a0d;border:1px solid #7a5512;color:#ffd58a;border-radius:8px;padding:8px 12px;font-size:14px}
+  .earlog .err{color:var(--danger)}
+  .loudwarn{margin-top:10px;background:color-mix(in srgb, var(--warn) 12%, var(--bg));border:1px solid color-mix(in srgb, var(--warn) 45%, var(--bg));color:var(--text);border-radius:8px;padding:8px 12px;font-size:14px}
   .set .chk{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px;margin-bottom:8px}
   .set .chk input{accent-color:var(--accent);width:16px;height:16px}
 
   /* ---------- score ---------- */
   .score{display:flex;gap:16px;color:var(--muted);font-variant-numeric:tabular-nums}
   .score b{color:var(--text)}
-  .score span:last-child b{color:var(--accent)}
+  .score span:last-child b{color:var(--accent-text)}
 
   /* ---------- fin de partie ---------- */
   .endbox{width:min(640px,100%);text-align:center}
   .endbox h2{margin:0;font-size:30px}
   .final{margin:10px 0 22px}
-  .final b{font-size:64px;color:var(--accent);font-weight:900}
+  .final b{font-size:64px;color:var(--accent-text);font-weight:900}
   .final span{font-size:26px;color:var(--muted)}
   .recap{text-align:left;background:var(--panel);border-radius:12px;padding:10px 14px 10px 44px;margin:0 0 22px;max-height:46vh;overflow:auto}
   .recap li{padding:7px 0;border-bottom:1px solid var(--line);color:var(--muted)}
   .recap li:last-child{border-bottom:none}
   .recap li b{color:var(--text)}
   .recap li .p{float:right;font-weight:800;color:var(--text)}
-  .recap li .p.zero{color:#666}
+  .recap li .p.zero{color:var(--muted)}
   .val:not(.masked){user-select:text}
   .hint{color:var(--muted);font-size:13px;margin-top:22px}
   .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
@@ -253,38 +262,38 @@
   .stats .bars i:last-child{opacity:1}
   .stats .avg{margin:8px 0 6px;text-align:center}
   .stats ul{list-style:none;margin:0;padding:0}
-  .stats li{padding:4px 0;border-top:1px solid #222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stats li{padding:4px 0;border-top:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stats li b{color:var(--text)}
-  .wimg{width:min(220px,26vh);aspect-ratio:1;margin:0 auto 18px;border-radius:8px;background:#282828 center/cover no-repeat;
-        box-shadow:0 10px 32px rgba(0,0,0,.55)}
+  .wimg{width:min(220px,26vh);aspect-ratio:1;margin:0 auto 18px;border-radius:8px;background:var(--panel2) center/cover no-repeat;
+        box-shadow:0 10px 32px var(--shadow)}
   .welcome h2{color:var(--text);font-size:28px;margin:0 0 8px}
 
   /* ---------- player bar ---------- */
-  footer{background:#000;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr minmax(300px,2fr) 1fr;align-items:center;padding:22px 28px 24px;gap:16px}
+  footer{background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr minmax(300px,2fr) 1fr;align-items:center;padding:22px 28px 24px;gap:16px}
   .now{display:flex;align-items:center;gap:12px;min-width:0}
   .now .txt{display:flex;flex-direction:column;min-width:0}
-  .now .plimg{flex:none;width:52px;height:52px;border-radius:4px;background:#282828 center/cover no-repeat}
+  .now .plimg{flex:none;width:52px;height:52px;border-radius:4px;background:var(--panel2) center/cover no-repeat}
   .now .plimg[hidden]{display:none}
   .now b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .now small{color:var(--muted)}
   .controls{display:flex;flex-direction:column;align-items:center;gap:14px}
   .btns{display:flex;align-items:center;gap:32px}
-  .btns .iconbtn{color:#ddd;padding:6px}
+  .btns .iconbtn{color:var(--text);padding:6px}
   .btns .iconbtn svg{width:30px;height:30px}
-  .btns .iconbtn:hover{color:#fff;background:none;transform:scale(1.08)}
+  .btns .iconbtn:hover{color:var(--text);background:none;transform:scale(1.08)}
   /* aléatoire / répétition, comme dans Spotify : gris = désactivé, vert + petit point = activé */
-  .btns .iconbtn.mode{position:relative;color:#a7a7a7}
+  .btns .iconbtn.mode{position:relative;color:var(--muted)}
   .btns .iconbtn.mode svg{width:20px;height:20px}
-  .btns .iconbtn.mode.on{color:var(--accent)}
+  .btns .iconbtn.mode.on{color:var(--accent-text)}
   .btns .iconbtn.mode.on::after{content:'';position:absolute;left:50%;bottom:-3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--accent)}
-  .btns .iconbtn.mode .one{display:none;position:absolute;top:1px;right:0;font-size:9px;line-height:12px;min-width:12px;border-radius:6px;background:var(--accent);color:#000;font-weight:800}
+  .btns .iconbtn.mode .one{display:none;position:absolute;top:1px;right:0;font-size:9px;line-height:12px;min-width:12px;border-radius:6px;background:var(--accent);color:var(--on-accent);font-weight:800}
   .btns .iconbtn.mode.one .one{display:block}
   .play svg{width:28px;height:28px}
-  .play{width:62px;height:62px;border-radius:50%;background:#fff;color:#000;border:none;display:grid;place-items:center}
+  .play{width:62px;height:62px;border-radius:50%;background:var(--play-bg);color:var(--play-fg);border:none;display:grid;place-items:center}
   .play:hover{transform:scale(1.06)}
   .progress{display:flex;align-items:center;gap:12px;width:100%;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
-  .track{flex:1;height:6px;background:#4d4d4d;border-radius:3px;position:relative;cursor:pointer}
-  .track i{position:absolute;left:0;top:0;bottom:0;background:#fff;border-radius:3px;width:0}
+  .track{flex:1;height:6px;background:var(--track);border-radius:3px;position:relative;cursor:pointer}
+  .track i{position:absolute;left:0;top:0;bottom:0;background:var(--text);border-radius:3px;width:0}
   .track:hover i{background:var(--accent)}
   .vol{display:flex;align-items:center;justify-content:flex-end;gap:8px;color:var(--muted)}
   .vol input{width:120px;accent-color:var(--accent)}
@@ -299,12 +308,12 @@
   .set input[type=number]{width:90px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:7px 10px}
   .set .pair{display:flex;align-items:center;gap:8px}
   .drawer hr{border:none;border-top:1px solid var(--line);margin:22px 0}
-  .scrim{position:fixed;inset:0;background:#0008;z-index:19;display:none}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19;display:none}
   .scrim.open{display:block}
 
-  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#2a2a2a;border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw;box-shadow:0 10px 30px #0009;display:none}
+  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw;box-shadow:0 10px 30px var(--shadow);display:none}
   .toast.show{display:block}
-  .toast.err{border-color:#6b2a3a;background:#3a1d24}
+  .toast.err{border-color:color-mix(in srgb, var(--danger) 45%, var(--bg));background:color-mix(in srgb, var(--danger) 10%, var(--bg))}
 
   @media (max-width:760px){
     footer{grid-template-columns:1fr;}
@@ -312,7 +321,7 @@
     .val.title{font-size:28px} .val.title.long{font-size:23px}
     .stage{gap:24px;padding:20px}
     header{padding:0 12px;gap:8px}
-    .brand{font-size:32px;gap:8px;flex:none}
+    .brand{font-size:calc(32px * var(--brand-scale,1));gap:8px;flex:none}
     .brand svg{width:30px;height:30px}
     .chip{min-width:0;padding:6px 10px;flex:0 1 auto}
     .score{gap:10px;font-size:13px;flex:none;white-space:nowrap}
@@ -345,9 +354,9 @@
     body.m-ask .typed:focus-within{border-color:var(--accent)}
     .typed input{flex:1;min-width:0;height:40px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
     .typed input::placeholder{color:var(--muted)}
-    .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#121212;cursor:pointer}
+    .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer}
     .typed button svg{width:20px;height:20px}
-    .typed:has(input:placeholder-shown) button{background:rgba(255,255,255,.12);color:var(--muted)}
+    .typed:has(input:placeholder-shown) button{background:var(--track);color:var(--muted)}
     body.m-show #micBtn{display:none}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
@@ -381,8 +390,8 @@
     .menubtn{display:grid;color:var(--text)}
     /* progression dans la partie : une fine barre, comme la barre de lecture de Spotify */
     body.m-ask .mcount, body.m-show .mcount{display:block;position:relative;flex:none;width:auto;height:4px;border-radius:2px;
-            background:rgba(255,255,255,.22);overflow:hidden;margin:6px 28px 18px}
-    .mcount i{position:absolute;left:0;top:0;bottom:0;width:0;background:#fff;border-radius:2px;transition:width .4s ease}
+            background:var(--track);overflow:hidden;margin:6px 28px 18px}
+    .mcount i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--text);border-radius:2px;transition:width .4s ease}
     body.m-ask .mctl, body.m-show .mctl{display:flex;gap:26px;align-items:center;justify-content:center;flex:none;
       padding:14px 0 calc(40px + env(safe-area-inset-bottom))}
     /* téléphone : précédent / suivant un peu plus grands, lecture plus imposante (la place du score est libérée) */
@@ -394,7 +403,7 @@
     #mPrev:disabled{opacity:.3}
 
     .mscore{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 20px 9px 16px;border-radius:999px;
-            background:rgba(140,240,55,.12);border:1px solid rgba(140,240,55,.35);color:var(--accent)}
+            background:color-mix(in srgb, var(--accent) 12%, transparent);border:1px solid color-mix(in srgb, var(--accent) 35%, transparent);color:var(--accent-text)}
     .mscore[hidden]{display:none}
     body.m-ask .mscore, body.m-show .mscore{display:none} /* score : seulement sur l'écran des résultats, à la fin */
     .mscore svg{width:24px;height:24px}
@@ -403,10 +412,10 @@
     /* en partie : l'écran entier pour le jeu, sans l'en-tête ; en haut, une flèche (menu) et le nom de la playlist */
     body.m-ask, body.m-show{grid-template-rows:minmax(0,1fr)} /* en-tête et lecteur masqués : le jeu seul */
     body.m-ask header, body.m-show header{display:none}
-    body.m-ask main, body.m-show main{background:linear-gradient(180deg,#2c3f1d 0%,#1e2a15 30%,#151a12 55%,#121212 80%)}
+    body.m-ask main, body.m-show main{background:linear-gradient(180deg,var(--game-top) 0%,color-mix(in srgb, var(--game-top) 45%, var(--bg)) 35%,var(--bg) 80%)}
     body.m-ask .gtop, body.m-show .gtop{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5;
       padding:calc(env(safe-area-inset-top) + 6px) 10px 4px}
-    .gback{width:46px;height:46px;border:none;background:none;color:#fff;display:grid;place-items:center;padding:0;flex:none}
+    .gback{width:46px;height:46px;border:none;background:none;color:var(--text);display:grid;place-items:center;padding:0;flex:none}
     .gback svg{width:28px;height:28px}
     .gback:active{opacity:.6}
     .gtitle{flex:1;text-align:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -436,7 +445,44 @@
     body[data-view="game"] .brand span, body[data-view="picker"] .brand span{display:none}
     .score span:first-child{font-size:0} .score span:first-child b{font-size:13px} /* « 3/20 » sans le mot « Morceau » */
   }
+
+  /* ---------- nuancier TEMPORAIRE (essai de couleurs en direct) ---------- */
+  .swbtn{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:70;width:42px;height:42px;border-radius:50%;padding:0;
+         border:1px solid var(--line);background:var(--panel);box-shadow:0 4px 14px var(--shadow);font-size:20px;display:grid;place-items:center}
+  .swpanel{position:fixed;z-index:71;left:10px;right:10px;bottom:10px;max-height:52vh;max-height:52dvh;overflow:auto;padding:12px 14px 14px;
+           background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px var(--shadow)}
+  @media (min-width:761px){.swpanel{left:auto;right:16px;top:76px;bottom:auto;width:360px;max-height:calc(100vh - 100px)}}
+  .swhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+  .swhead b{font-size:16px}
+  .swhead button{border:none;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
+  .swnote{font-size:12px;color:var(--muted);margin:0 0 10px}
+  .swpresets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .swpresets button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:5px 11px 5px 5px;font-size:13px}
+  .swpresets i{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);flex:none}
+  .swrow{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
+  .swrow span{flex:1;font-size:14px;line-height:1.25}
+  .swrow code{font-size:11px;color:var(--muted);width:58px;text-align:right}
+  .swrow input{width:46px;height:32px;padding:0;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;flex:none}
+  .swsec{font-size:12px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);margin:14px 0 6px}
+  .swsize{display:flex;align-items:center;gap:10px;font-size:14px;margin-bottom:8px}
+  .swsize input{flex:1;accent-color:var(--accent)}
+  .swfonts{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-height:230px;overflow:auto;padding:2px}
+  .swfonts button{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:6px 6px 4px;text-align:center;line-height:1.1;min-width:0}
+  .swfonts button.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+  .swfonts big{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swfonts small{display:block;font:11px/1.4 system-ui,sans-serif;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .swother{display:flex;gap:6px;margin-top:8px}
+  .swother input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:8px 12px;font-size:16px}
+  .swother button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;padding:8px 14px;font-size:14px}
+  .swfoot{display:flex;gap:8px;margin-top:12px}
+  .swfoot button{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:9px 10px;font-size:14px}
+  .swfoot button:first-child{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:700}
 </style>
+<script>/* thème choisi dans le nuancier : appliqué avant l'affichage */
+try { const t = JSON.parse(localStorage.getItem('bt_theme') || '{}'); for (const k in t) document.documentElement.style.setProperty(k, t[k]); } catch {}
+try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police du titre choisie dans le nuancier
+  if (f && f.name) document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.name) + (f.spec ? ':' + f.spec : '') + '&display=swap">'); } catch {}
+</script>
 </head>
 <body data-view="login">
 
@@ -444,11 +490,10 @@
   <div class="brand">
     <!-- logo : un point d'interrogation qui forme aussi une oreille, dans le style des traits Spotify
          (bouts arrondis, trait qui s'affine) : contour épais, pli intérieur un cran plus fin, point rond -->
-    <svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
-      <circle cx="32" cy="32" r="31" fill="#8cf037"/>
-      <path fill="#191414" d="M23.09 24.22L23.15 22.90L23.33 21.82L23.64 20.76L24.09 19.75L24.65 18.79L25.34 17.91L26.12 17.12L27.00 16.43L27.96 15.85L28.99 15.40L30.07 15.07L31.18 14.88L32.31 14.82L33.44 14.91L34.56 15.13L35.64 15.50L36.67 15.99L37.64 16.61L38.52 17.34L39.31 18.18L39.99 19.11L40.55 20.12L40.99 21.20L41.29 22.32L41.45 23.48L41.46 24.64L41.34 25.81L41.06 26.95L40.65 28.06L40.11 29.10L39.44 30.08L38.65 30.96L37.73 31.76L36.60 32.57L35.33 33.45L33.99 34.42L32.57 35.57L31.16 37.13L30.09 39.20L29.74 41.14A2.70 2.70 0 0 0 35.06 42.06L35.24 40.98L35.62 40.34L36.32 39.65L37.32 38.89L38.51 38.09L39.79 37.25L41.20 36.31L42.64 35.12L43.94 33.74L45.07 32.21L46.00 30.55L46.71 28.79L47.21 26.94L47.48 25.05L47.51 23.14L47.31 21.23L46.87 19.36L46.21 17.56L45.33 15.85L44.24 14.25L42.96 12.80L41.51 11.52L39.91 10.43L38.19 9.54L36.37 8.87L34.47 8.42L32.54 8.21L30.58 8.24L28.65 8.52L26.76 9.02L24.95 9.76L23.24 10.72L21.65 11.88L20.22 13.23L18.97 14.75L17.91 16.41L17.06 18.20L16.43 20.08L16.05 22.02L15.91 23.78A3.60 3.60 0 0 0 23.09 24.22Z"/>
-      <path fill="#191414" d="M38.55 26.91L38.86 26.05L39.09 25.00L39.15 23.93L39.06 22.86L38.81 21.82L38.40 20.83L37.86 19.92L37.18 19.10L36.40 18.39L35.51 17.81L34.55 17.37L33.54 17.07L32.50 16.93L31.45 16.95L30.42 17.13L29.43 17.45L28.50 17.92L27.65 18.53L26.90 19.25L26.27 20.07L25.78 20.98L25.42 21.94L25.21 22.95L25.16 24.02L25.34 25.20L25.84 26.30L26.50 27.16L27.16 27.81L27.77 28.33L28.30 28.78L28.72 29.17L28.97 29.48L29.08 29.70L29.10 29.94L29.06 30.23L28.95 30.46L28.76 30.66L28.47 30.83L28.07 30.95L27.47 31.01A1.60 1.60 0 0 0 27.73 34.19L28.63 34.13L29.67 33.86L30.70 33.32L31.58 32.48L32.20 31.41L32.47 30.23L32.42 28.98L31.98 27.81L31.35 26.91L30.71 26.24L30.11 25.69L29.60 25.22L29.21 24.81L28.96 24.47L28.85 24.20L28.84 23.90L28.89 23.48L29.00 23.02L29.18 22.59L29.43 22.19L29.73 21.84L30.07 21.53L30.46 21.28L30.88 21.10L31.31 20.98L31.76 20.92L32.21 20.93L32.65 21.01L33.08 21.16L33.47 21.36L33.83 21.62L34.14 21.93L34.40 22.28L34.60 22.67L34.75 23.07L34.83 23.50L34.84 23.92L34.80 24.35L34.69 24.76L34.45 25.29A2.20 2.20 0 0 0 38.55 26.91Z"/>
-      <circle cx="32.3" cy="50.8" r="4.1" fill="#191414"/>
+    <svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><!-- logo temporaire : une note de musique dans un rond -->
+      <!-- rond couleur du texte, note découpée (transparente : on voit le fond à travers) -->
+      <mask id="lgNote"><rect width="64" height="64" fill="#fff"/><path fill="#000" transform="translate(11 11.5) scale(1.75)" d="M12 3v10.55A3.96 3.96 0 0 0 10 13c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></mask>
+      <circle class="lg-bg" cx="32" cy="32" r="31" fill="#16161a" mask="url(#lgNote)"/>
     </svg>
     <span>Shut up &amp; guess!</span>
   </div>
@@ -764,6 +809,20 @@
 </aside>
 
 <div class="toast" id="toast"></div>
+
+<!-- nuancier TEMPORAIRE : essayer des couleurs en direct (à retirer une fois le thème choisi) -->
+<button class="swbtn" id="swBtn" title="Nuancier (temporaire)" aria-label="Ouvrir le nuancier">🎨</button>
+<div class="swpanel" id="swPanel" hidden>
+  <div class="swhead"><b>Nuancier</b><button id="swClose" aria-label="Fermer le nuancier">✕</button></div>
+  <p class="swnote">Temporaire : choisis une palette ou change une couleur, la page suit tout de suite. Le choix reste en mémoire sur cet appareil.</p>
+  <div class="swpresets" id="swPresets"></div>
+  <div id="swList"></div>
+  <div class="swsec">Police du titre</div>
+  <label class="swsize">Taille <input type="range" id="swScale" min="0.5" max="1.6" step="0.05" aria-label="Taille du titre"></label>
+  <div class="swfonts" id="swFonts"></div>
+  <form class="swother" id="swOther"><input id="swOtherIn" placeholder="Autre police Google (nom exact)" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Essayer</button></form>
+  <div class="swfoot"><button id="swCopy">Copier les couleurs</button><button id="swReset">Réinitialiser</button></div>
+</div>
 
 <script>
 /* ===================== Utilitaires ===================== */
@@ -3728,7 +3787,118 @@ $('#shuffleBtn').onclick = toggleShuffle;
 $('#repeatBtn').onclick = cycleRepeat;
 renderModes();
 // icône d'onglet = le logo de l'en-tête (un seul dessin à maintenir)
-$('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent($('#logoSvg').outerHTML);
+function updateFavicon(){
+  const cs = getComputedStyle(document.documentElement), c = v => cs.getPropertyValue(v).trim();
+  const svg = $('#logoSvg').outerHTML.replace(/(class="lg-bg"[^>]*fill=")[^"]*/, '$1' + c('--text'));
+  $('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+updateFavicon();
+
+/* ===================== Nuancier (TEMPORAIRE) ===================== */
+// Essai de couleurs en direct : chaque couleur est une variable CSS (:root) ; le choix est gardé dans bt_theme
+const SW_VARS = [
+  ['--bg', 'Fond de la page'], ['--panel', 'Bandeaux, cartes, menus'], ['--panel2', 'Champs, boutons secondaires'], ['--line', 'Bordures'],
+  ['--text', 'Texte'], ['--muted', 'Texte secondaire'], ['--accent', 'Couleur principale (boutons, micro)'],
+  ['--on-accent', 'Icône / texte sur la couleur principale'], ['--accent-text', 'Couleur principale en texte (score, liens)'],
+  ['--game-top', 'Haut de l\'écran de jeu (téléphone)'], ['--danger', 'Micro qui écoute, erreurs'],
+  ['--mute', 'Micro en attente : fond'], ['--mute-fg', 'Micro en attente : icône'],
+];
+const SW_LIGHT = { '--bg': '#ffffff', '--panel': '#f5f5f7', '--panel2': '#ebebef', '--line': '#dddde3', '--text': '#16161a', '--muted': '#63636e',
+  '--danger': '#e5484d', '--mute': '#e6e6ea', '--mute-fg': '#6e6e78' };
+const SW_PRESETS = {
+  'Citron': { ...SW_LIGHT, '--accent': '#8cf037', '--on-accent': '#111111', '--accent-text': '#3a8a00', '--game-top': '#eaf7dc' },
+  'Océan': { ...SW_LIGHT, '--accent': '#2f7bf5', '--on-accent': '#ffffff', '--accent-text': '#1d5fd1', '--game-top': '#e6effe' },
+  'Corail': { ...SW_LIGHT, '--accent': '#ff6b57', '--on-accent': '#ffffff', '--accent-text': '#d2412e', '--game-top': '#ffece8' },
+  'Violet': { ...SW_LIGHT, '--accent': '#7c4dff', '--on-accent': '#ffffff', '--accent-text': '#5b30e0', '--game-top': '#efe9ff' },
+  'Crème': { '--bg': '#fbf8f3', '--panel': '#f3eee6', '--panel2': '#e9e2d7', '--line': '#ddd4c6', '--text': '#2a2420', '--muted': '#7a6f66',
+    '--accent': '#e2a03f', '--on-accent': '#2a2420', '--accent-text': '#9a6412', '--game-top': '#f6e7cc', '--danger': '#d64545', '--mute': '#ebe4da', '--mute-fg': '#7a6f66' },
+  'Sombre (avant)': { '--bg': '#121212', '--panel': '#181818', '--panel2': '#282828', '--line': '#333333', '--text': '#ffffff', '--muted': '#b3b3b3',
+    '--accent': '#8cf037', '--on-accent': '#000000', '--accent-text': '#8cf037', '--game-top': '#2c3f1d', '--danger': '#f15e6c', '--mute': '#2e2e2e', '--mute-fg': '#cfcfcf' },
+};
+const swRoot = document.documentElement;
+const swGet = v => getComputedStyle(swRoot).getPropertyValue(v).trim();
+const SW_EXTRA = ['--brand-font', '--brand-weight', '--brand-scale']; // police du titre (hors couleurs)
+function swSave(){
+  const t = {}; for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) { const x = swRoot.style.getPropertyValue(v).trim(); if (x) t[v] = x; }
+  Object.keys(t).length ? LS.set('bt_theme', JSON.stringify(t)) : LS.del('bt_theme');
+}
+function swSet(v, val){ swRoot.style.setProperty(v, val); }
+function swRender(){
+  $('#swList').innerHTML = '';
+  for (const [v, label] of SW_VARS) {
+    const row = document.createElement('label'); row.className = 'swrow';
+    const name = document.createElement('span'); name.textContent = label;
+    const code = document.createElement('code'); code.textContent = swGet(v);
+    const inp = document.createElement('input'); inp.type = 'color'; inp.value = swGet(v); inp.setAttribute('aria-label', label);
+    inp.oninput = () => { swSet(v, inp.value); code.textContent = inp.value; swSave(); updateFavicon(); };
+    row.append(name, code, inp); $('#swList').append(row);
+  }
+}
+for (const [name, pal] of Object.entries(SW_PRESETS)) {
+  const b = document.createElement('button');
+  const dot = document.createElement('i'); dot.style.background = `linear-gradient(135deg, ${pal['--bg']} 50%, ${pal['--accent']} 50%)`;
+  b.append(dot, name);
+  b.onclick = () => { for (const k in pal) swSet(k, pal[k]); swSave(); swRender(); updateFavicon(); };
+  $('#swPresets').append(b);
+}
+// Polices du titre : une sélection de Google Fonts (manuscrites, d'affiche, plus classiques) ; [nom, graisses, graisse]
+const SW_FONTS = [
+  ['Nanum Pen Script'], ['Caveat', 'wght@700', 700], ['Permanent Marker'], ['Gochi Hand'], ['Shadows Into Light'], ['Indie Flower'],
+  ['Kalam', 'wght@700', 700], ['Patrick Hand'], ['Amatic SC', 'wght@700', 700], ['Rock Salt'], ['Reenie Beanie'], ['Covered By Your Grace'],
+  ['Gloria Hallelujah'], ['Sedgwick Ave'], ['Pacifico'], ['Satisfy'], ['Lobster'], ['Kaushan Script'], ['Yellowtail'], ['Dancing Script', 'wght@700', 700],
+  ['Bungee'], ['Bangers'], ['Luckiest Guy'], ['Fredoka', 'wght@600', 600], ['Baloo 2', 'wght@800', 800], ['Righteous'], ['Monoton'],
+  ['Rubik Mono One'], ['Bebas Neue'], ['Anton'], ['Archivo Black'], ['Black Ops One'], ['Press Start 2P'], ['Bowlby One SC'], ['Shrikhand'],
+  ['Titan One'], ['Chewy'], ['Concert One'], ['Lilita One'], ['Paytone One'], ['Rubik Glitch'], ['Rampart One'],
+  ['Nunito', 'wght@800', 800], ['Poppins', 'wght@700', 700], ['Montserrat', 'wght@800', 800], ['Space Grotesk', 'wght@700', 700],
+  ['Syne', 'wght@800', 800], ['Unbounded', 'wght@700', 700], ['Outfit', 'wght@700', 700], ['DM Serif Display'], ['Playfair Display', 'wght@800', 800], ['Abril Fatface'],
+];
+const SW_SAMPLE = 'Shut up & guess!';
+const swFontsLoaded = new Set();
+function swLoadFont(name, spec, sample){
+  const key = name + '|' + (spec || '') + '|' + (sample ? 1 : 0);
+  if (swFontsLoaded.has(key)) return Promise.resolve(true);
+  swFontsLoaded.add(key);
+  return new Promise(res => {
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name) + (spec ? ':' + spec : '') + (sample ? '&text=' + encodeURIComponent(sample) : '') + '&display=swap';
+    l.onload = () => res(true); l.onerror = () => { swFontsLoaded.delete(key); l.remove(); res(false); };
+    document.head.append(l);
+  });
+}
+function swCurrentFont(){ try { return JSON.parse(LS.get('bt_font') || 'null')?.name || 'Nanum Pen Script'; } catch { return 'Nanum Pen Script'; } }
+async function swApplyFont(name, spec, weight){
+  const ok = await swLoadFont(name, spec, false);
+  if (!ok) { toast('Police « ' + name + ' » introuvable chez Google Fonts (vérifie le nom exact).', true); return; }
+  swSet('--brand-font', "'" + name.replace(/'/g, '') + "', cursive"); swSet('--brand-weight', String(weight || 400));
+  LS.set('bt_font', JSON.stringify({ name, spec: spec || '' })); swSave();
+  document.querySelectorAll('#swFonts button').forEach(b => b.classList.toggle('on', b.dataset.font === name));
+}
+function swRenderFonts(){
+  const box = $('#swFonts'); if (box.childElementCount) return;
+  const cur = swCurrentFont();
+  for (const [name, spec, weight] of SW_FONTS) {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.font = name; b.classList.toggle('on', name === cur);
+    const big = document.createElement('big'); big.textContent = SW_SAMPLE; big.style.fontFamily = "'" + name + "', cursive"; big.style.fontWeight = weight || 400;
+    const sm = document.createElement('small'); sm.textContent = name;
+    b.append(big, sm); b.onclick = () => swApplyFont(name, spec, weight);
+    box.append(b); swLoadFont(name, spec, SW_SAMPLE); // aperçu : seulement les lettres du titre (léger)
+  }
+}
+$('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
+$('#swOther').onsubmit = ev => { ev.preventDefault(); const n = $('#swOtherIn').value.trim().replace(/\s+/g, ' '); if (n) swApplyFont(n, '', 400); };
+$('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
+$('#swClose').onclick = () => { $('#swPanel').hidden = true; };
+$('#swReset').onclick = () => {
+  for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) swRoot.style.removeProperty(v);
+  LS.del('bt_theme'); LS.del('bt_font'); swRender(); updateFavicon(); $('#swScale').value = 1;
+  document.querySelectorAll('#swFonts button').forEach(b => b.classList.toggle('on', b.dataset.font === 'Nanum Pen Script'));
+};
+$('#swCopy').onclick = async () => {
+  const txt = SW_VARS.map(([v, label]) => v + ': ' + swGet(v) + ';  /* ' + label + ' */').join('\n')
+    + '\nPolice du titre : ' + swCurrentFont() + ' (taille × ' + (swGet('--brand-scale') || 1) + ')';
+  try { await navigator.clipboard.writeText(txt); toast('Couleurs copiées : colle-les dans le chat avec Claude.'); }
+  catch { toast('Copie impossible : fais une capture d\'écran du nuancier.', true); }
+};
 // Un clic sur la pochette ou sur n'importe quel nom révèle tout
 ['#cover', '#fTitle', '#fArtist', '#fAlbum', '#fYear'].forEach(s => $(s).onclick = revealAll);
 function micToggle(){
