@@ -190,6 +190,15 @@
   .countdown span{color:var(--muted);font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
   .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
   .welcome{text-align:center;color:var(--muted)}
+  .stats{margin:30px auto 0;width:min(420px,100%);text-align:left;font-size:13px}
+  .stats h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600;text-align:center}
+  .stats .bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:70px;padding:0 2px;border-bottom:1px solid var(--line)}
+  .stats .bars i{flex:1;max-width:18px;background:var(--accent);border-radius:2px 2px 0 0;opacity:.8}
+  .stats .bars i:last-child{opacity:1}
+  .stats .avg{margin:8px 0 6px;text-align:center}
+  .stats ul{list-style:none;margin:0;padding:0}
+  .stats li{padding:4px 0;border-top:1px solid #222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stats li b{color:var(--text)}
   .welcome h2{color:var(--text);font-size:28px;margin:0 0 8px}
 
   /* ---------- player bar ---------- */
@@ -374,6 +383,7 @@
         <h2 id="welcomeTitle">Playlist prête</h2>
         <p id="welcomeSub"></p>
         <button class="btn" id="startBtn">Lancer la partie</button>
+        <div class="stats" id="statsBox" hidden></div>
         <p class="whstat" hidden></p>
       </div>
 
@@ -492,7 +502,8 @@
     <input type="number" id="sReveal" min="0" max="300">
   </div>
   <div class="set">
-    <label>Nombre de morceaux par partie</label>
+    <label class="chk"><input type="checkbox" id="sUnlimited"> Partie sans limite de morceaux (score en % de réussite)</label>
+    <label style="margin-top:6px">Nombre de morceaux par partie</label>
     <input type="number" id="sRounds" min="1" max="200">
   </div>
   <div class="set">
@@ -584,7 +595,7 @@ const DEFAULT_CLIENT_ID = '5a11791905b6408f8cd16a76de7dd58c';
 // playlist-modify-* : pour retirer de la playlist les morceaux trouvés (option, désactivée par défaut)
 const SCOPES = 'streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state playlist-read-private playlist-read-collaborative playlist-modify-private playlist-modify-public';
 
-const settings = Object.assign({ minPct: 20, maxPct: 50, revealSec: 30, volume: 0.7, rounds: 20, speechLang: 'auto', handsFree: true, voice: true, autoNext: true, engine: 'hybrid', whisperModel: 'base', voiceVol: 0.35, showLog: false, shuffle: true, repeat: 'off',
+const settings = Object.assign({ minPct: 20, maxPct: 50, revealSec: 30, volume: 0.7, rounds: 20, unlimited: true, speechLang: 'auto', handsFree: true, voice: true, autoNext: true, engine: 'hybrid', whisperModel: 'base', voiceVol: 0.35, showLog: false, shuffle: true, repeat: 'off',
   guess: { title: true, artist: true, album: false, year: false },
   prune: false }, // retirer des playlists « Review » les morceaux trouvés (titre + artiste) : désactivé par défaut
   (() => { try { return JSON.parse(LS.get('bt_settings') || '{}'); } catch { return {}; } })());
@@ -805,7 +816,7 @@ async function loadRest(p, base, lim, size, total, seen, id){
 function plLoadStatus(n, total){
   const txt = n == null ? tracks.length + ' morceaux' : 'Chargement de la playlist : ' + n + ' / ' + total + '…';
   if (!current) $('#nowCount').textContent = txt;
-  if (!current && $('#endBox').hidden) $('#welcomeSub').textContent = (n == null ? tracks.length + ' morceaux jouables' : tracks.length + ' morceaux prêts (' + n + ' / ' + total + ' chargés)') + ' · ' + (endless() ? 'partie sans fin.' : 'partie de ' + roundsTotal() + ' morceaux.');
+  if (!current && $('#endBox').hidden) $('#welcomeSub').textContent = (n == null ? tracks.length + ' morceaux jouables' : tracks.length + ' morceaux prêts (' + n + ' / ' + total + ' chargés)') + ' · ' + gameLenText();
 }
 async function choosePlaylist(p){
   const id = ++plLoadId;
@@ -1138,8 +1149,9 @@ function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.flo
 
 const roundsTotal = () => Math.min(settings.rounds, tracks.length);
 // Répétition « playlist » : la partie ne s'arrête plus, la playlist recommence quand elle est finie
-const endless = () => settings.repeat === 'all';
+const endless = () => settings.unlimited || settings.repeat === 'all';
 const roundsLabel = () => endless() ? '∞' : roundsTotal();
+const gameLenText = () => settings.unlimited ? 'partie sans limite.' : endless() ? 'partie sans fin.' : 'partie de ' + roundsTotal() + ' morceaux.';
 // Ordre des morceaux : aléatoire (par défaut) ou celui de la playlist
 // (les paquets d'une grosse playlist arrivent dans le désordre : l'ordre de la playlist est donné par « pos »)
 const byPos = (a, b) => (tracks[a].pos ?? a) - (tracks[b].pos ?? b);
@@ -1184,8 +1196,10 @@ function resetGame(){
   stopListening(true);
   deck = makeDeck(); deckPos = 0;
   history_ = []; hIdx = -1; current = null;
+  game = { id: Date.now(), date: Date.now(), pl: playlist?.name || '' };
+  renderStats();
   $('#welcome').hidden = false; $('#cover').hidden = true; $('#meta').hidden = true; $('#endBox').hidden = true;
-  $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + (endless() ? 'partie sans fin.' : 'partie de ' + roundsTotal() + ' morceaux.');
+  $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + gameLenText();
   $('#nowCount').textContent = tracks.length + ' morceaux';
   updateScore(); gameLayout();
 }
@@ -1206,8 +1220,62 @@ const totalMax = list => list.reduce((s, e) => s + maxPoints(e), 0);
 function updateScore(){
   const box = $('#scoreBox');
   box.hidden = !tracks.length || document.body.dataset.view !== 'game';
-  $('#scoreVal').textContent = history_.reduce((s, e) => s + entryPoints(e), 0);
-  $('#roundVal').textContent = Math.max(0, hIdx + 1) + '/' + roundsLabel();
+  const pts = history_.reduce((s, e) => s + entryPoints(e), 0);
+  if (settings.unlimited) { // partie sans limite : nombre de morceaux joués, et pourcentage de réussite
+    const st = gameStats();
+    $('#scoreVal').textContent = st.max ? st.pct + ' %' : '—';
+    $('#roundVal').textContent = Math.max(0, hIdx + 1);
+  } else {
+    $('#scoreVal').textContent = pts;
+    $('#roundVal').textContent = Math.max(0, hIdx + 1) + '/' + roundsLabel();
+  }
+  statsSave();
+}
+// Réussite : points marqués / points possibles, sur les morceaux terminés (réponse donnée, ou dévoilée).
+// Chaque champ à deviner vaut 1 point : artiste trouvé mais pas le titre = 1 sur 2 = 50 % pour ce morceau.
+const entryDone = e => e.answered || Object.values(e.revealed || {}).every(Boolean);
+function gameStats(){
+  const done = history_.filter(entryDone);
+  const pts = done.reduce((s, e) => s + entryPoints(e), 0), max = totalMax(done);
+  return { n: done.length, pts, max, pct: max ? Math.round(pts / max * 100) : 0 };
+}
+/* ---------- Historique des parties (gardé sur cet appareil) ---------- */
+let game = null; // partie en cours : { id, date, pl }
+function statsLoad(){ try { return JSON.parse(LS.get('bt_stats') || '[]'); } catch { return []; } }
+function statsSave(){
+  if (!game) return;
+  const st = gameStats(); if (!st.n) return; // rien de joué : rien à garder
+  const list = statsLoad().filter(x => x.id !== game.id);
+  list.push({ id: game.id, date: game.date, pl: game.pl, n: st.n, pts: st.pts, max: st.max, pct: st.pct });
+  while (list.length > 300) list.shift();
+  LS.set('bt_stats', JSON.stringify(list));
+}
+function renderStats(){
+  const box = $('#statsBox'); if (!box) return;
+  const list = statsLoad();
+  box.hidden = !list.length; if (!list.length) return;
+  const last = list.slice(-24);
+  const avg = Math.round(last.reduce((s, x) => s + x.pct, 0) / last.length);
+  const fmtD = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  box.innerHTML = '';
+  const h = document.createElement('h3'); h.textContent = 'Tes dernières parties'; box.append(h);
+  const bars = document.createElement('div'); bars.className = 'bars';
+  for (const x of last) {
+    const b = document.createElement('i'); b.style.height = Math.max(4, x.pct) + '%';
+    b.title = fmtD(x.date) + ' · ' + x.pl + ' · ' + x.n + ' morceaux · ' + x.pct + ' %'; bars.append(b);
+  }
+  box.append(bars);
+  const sum = document.createElement('p'); sum.className = 'avg';
+  sum.textContent = 'Moyenne : ' + avg + ' % (' + last.length + ' dernière' + (last.length > 1 ? 's' : '') + ' partie' + (last.length > 1 ? 's' : '') + ')';
+  box.append(sum);
+  const ul = document.createElement('ul');
+  for (const x of list.slice(-5).reverse()) {
+    const li = document.createElement('li');
+    const b = document.createElement('b'); b.textContent = x.pct + ' %';
+    li.append(b, document.createTextNode(' · ' + fmtD(x.date) + ' · ' + (x.pl || 'Playlist') + ' · ' + x.n + ' morceau' + (x.n > 1 ? 'x' : '')));
+    ul.append(li);
+  }
+  box.append(ul);
 }
 
 function showEnd(){
@@ -1219,7 +1287,7 @@ function showEnd(){
   const total = history_.reduce((s, e) => s + entryPoints(e), 0);
   say([{ text: `Partie terminée ! Ton score : ${total} sur ${totalMax(history_)}.`, lang: 'fr-FR' }]);
   $('#endScore').textContent = total;
-  $('#endMax').textContent = '/ ' + totalMax(history_);
+  $('#endMax').textContent = '/ ' + totalMax(history_) + (totalMax(history_) ? ' (' + Math.round(total / totalMax(history_) * 100) + ' %)' : '');
   const ol = $('#endList'); ol.innerHTML = '';
   for (const e of history_) {
     const li = document.createElement('li');
@@ -2976,7 +3044,7 @@ async function togglePlay(force){ // force : true = lecture, false = pause, rien
 /* ===================== Réglages ===================== */
 function openSettings(){
   $('#sMin').value = settings.minPct; $('#sMax').value = settings.maxPct; $('#sReveal').value = settings.revealSec;
-  $('#sRounds').value = settings.rounds; $('#sLang').value = settings.speechLang;
+  $('#sRounds').value = settings.rounds; $('#sUnlimited').checked = !!settings.unlimited; $('#sRounds').disabled = !!settings.unlimited; $('#sLang').value = settings.speechLang;
   $('#sEngine').value = settings.engine; $('#sModel').value = settings.whisperModel;
   $('#sOutput').value = settings.output || 'auto'; fillDevices();
   $('#sVoiceVol').value = settings.voiceVol;
@@ -2994,6 +3062,7 @@ function readSettings(){
   if (settings.maxPct < settings.minPct) [settings.minPct, settings.maxPct] = [settings.maxPct, settings.minPct];
   settings.revealSec = clamp($('#sReveal').value, 0, 300, 30);
   settings.rounds = clamp($('#sRounds').value, 1, 200, 20);
+  settings.unlimited = $('#sUnlimited').checked; $('#sRounds').disabled = settings.unlimited;
   settings.speechLang = $('#sLang').value;
   settings.voice = $('#sVoice').checked; settings.autoNext = $('#sAuto').checked; settings.showLog = $('#sLog').checked;
   const out = $('#sOutput').value;
@@ -3018,7 +3087,7 @@ function readSettings(){
   }
   if (current) renderAnswer();
   saveSettings(); renderCountdown(); updateScore();
-  if (!current && $('#endBox').hidden && tracks.length) $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + (endless() ? 'partie sans fin.' : 'partie de ' + roundsTotal() + ' morceaux.');
+  if (!current && $('#endBox').hidden && tracks.length) $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + gameLenText();
 }
 
 /* ===================== Événements ===================== */
@@ -3040,7 +3109,7 @@ $('#plMine').onchange = renderPlaylists;
 $('#openSettings').onclick = openSettings;
 $('#closeSettings').onclick = closeSettings;
 $('#scrim').onclick = closeSettings;
-['#sMin', '#sMax', '#sReveal', '#sRounds', '#sLang', '#sHands', '#sVoice', '#sAuto', '#sLog', '#sEngine', '#sModel', '#sOutput'].forEach(s => $(s).onchange = readSettings);
+['#sMin', '#sMax', '#sReveal', '#sRounds', '#sUnlimited', '#sLang', '#sHands', '#sVoice', '#sAuto', '#sLog', '#sEngine', '#sModel', '#sOutput'].forEach(s => $(s).onchange = readSettings);
 $('#devRefresh').onclick = fillDevices;
 $('#sDevice').onchange = async () => {
   const id = $('#sDevice').value; if (!id || !(player instanceof RemotePlayer)) return;
