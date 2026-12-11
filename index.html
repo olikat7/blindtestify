@@ -1538,8 +1538,8 @@ function updateScore(){
   const on = !box.hidden && !!current, st2 = gameStats();
   $('#mCount').textContent = on ? (hIdx + 1) + ' / ' + (endless() ? tracks.length : roundsTotal()) : '';
   const ms = $('#mScore'); ms.hidden = !on;
-  $('#mScorePct').textContent = st2.max ? st2.pct + ' %' : '—';
-  ms.title = 'Score : ' + (st2.max ? st2.pct + ' % de réussite' : 'pas encore de réponse');
+  $('#mScorePct').textContent = pts; // en points : un point par élément trouvé (titre, artiste…)
+  ms.title = 'Score : ' + pts + ' point' + (pts > 1 ? 's' : '') + (st2.max ? ' (' + st2.pct + ' % de réussite)' : '');
   $('#mCtl').hidden = !on;
   statsSave();
 }
@@ -1590,9 +1590,17 @@ function renderStats(){
   box.append(ul);
 }
 
-function showEnd(){
+// Fin de partie : TOUT s'arrête (musique, micro, analyse, enchaînement). userPaused empêche l'annonce
+// « Partie terminée » de relancer la musique quand elle a fini de parler (c'était le cas sur iPhone)
+function gameHalt(){
+  if (ear.ptt) { clearTimeout(ear.pttTimer); pttRelease(); }
+  earStop?.();
   stopListening(true);
+  musicPause();
   player?.pause();
+}
+function showEnd(){
+  gameHalt();
   current = null;
   $('#cover').hidden = true; $('#meta').hidden = true; $('#welcome').hidden = true; $('#endBox').hidden = false; gameLayout();
   clearTimeout(autoNextTimer); autoNextTimer = null;
@@ -3465,7 +3473,7 @@ $('#mSettings').onclick = () => { menuClose(); openSettings(); };
 $('#mQuit').onclick = () => { // fin de la partie : le morceau en cours, pas encore joué jusqu'au bout, ne compte pas
   menuClose();
   if (current && !entryDone(current)) { history_.pop(); hIdx = history_.length - 1; }
-  if (history_.length) showEnd(); else { stopListening(true); player?.pause(); current = null; resetGame(); }
+  if (history_.length) showEnd(); else { gameHalt(); current = null; resetGame(); }
 };
 $('#voiceTest').onclick = () => {
   if (!('speechSynthesis' in window)) { toast('Ce navigateur ne sait pas parler.', true); return; }
