@@ -2059,6 +2059,7 @@ function renderAnswer(){
   }
 }
 
+let silenceTimer = null;
 function startListening(){
   if (!current || current.answered || allRevealed() || listening) return;
   if (!SR) { toast(IOS ? 'Sur iPhone, active le mode mains libres (Réglages) : la réponse au micro passe par Whisper.' : 'La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true); return; }
@@ -2074,6 +2075,8 @@ function startListening(){
       if (r.isFinal) finals.push([...r].map(a => a.transcript));
     }
     liveText(text);
+    // 2 s sans rien dire après avoir parlé : la réponse part toute seule
+    clearTimeout(silenceTimer); if (text.trim()) silenceTimer = setTimeout(() => { if (listening) stopListening(); }, 2000);
     // Combine les morceaux de phrase : chaque alternative du dernier segment + le reste
     const all = [];
     for (let i = 0; i < ev.results.length; i++) all.push([...ev.results[i]].map(a => a.transcript));
@@ -2116,10 +2119,13 @@ function stopListening(abort){
 }
 function finishListening(){
   if (!listening) return;
-  listening = false; rec = null;
+  listening = false; rec = null; clearTimeout(silenceTimer);
   player?.setVolume(settings.volume);
   const h = heardAlts; heardAlts = null;
-  if (current && h && h.text) judge(h);
+  if (current && h && h.text) { // jugé sur ce qui a été entendu ET sur le nom recalé
+    const shown = snapText(h.text), c = candidates(h);
+    acceptAnswer(current, shown, evaluate(current, shown !== h.text.trim() ? [...c, shown] : c));
+  }
   else renderAnswer();
 }
 
@@ -3237,7 +3243,7 @@ function decide(e){
   acceptAnswer(e, e.saidText, res);
 }
 // ce que le micro entend, en direct : écrit dans le champ de réponse (tu peux le corriger, puis Entrée)
-function liveText(t){ if (!$('#typedForm').hidden) $('#typedIn').value = t.trim(); }
+function liveText(t){ if (!$('#typedForm').hidden) $('#typedIn').value = snapText(t); } // recalé sur un vrai nom si ça sonne pareil
 function showHeard(t, ignored){
   $('#heard').textContent = (ignored ? 'ignoré : ' : '') + '« ' + t + ' »';
   $('#heard').classList.toggle('ignored', ignored);
@@ -3510,6 +3516,49 @@ function soundMatch(said, target){
       if (rival < s) return true;
     }
   return false;
+}
+/* ---------- recaler ce que le micro entend sur un vrai nom ----------
+   La dictée écrit des mots au hasard (« the in town Cent hire ») : on cherche, morceau de phrase par morceau,
+   le nom de la playlist (artiste, titre, album) qui sonne pareil — même garde-fou que plus haut (aucun autre
+   nom ne doit sonner autant pareil). Rien de proche : le texte reste tel quel. */
+let snapPool = { of: null, list: [] };
+function snapNames(){
+  if (snapPool.of === tracks) return snapPool.list;
+  const m = new Map();
+  const add = (v, name) => { const k = sound(v); if (k.length >= 4 && !m.has(k)) m.set(k, name); };
+  for (const t of tracks || []) {
+    for (const a of (t.artist || '').split(', ')) for (const v of artistVariants(a)) add(v, a.trim());
+    const ti = cleanTitle(t.name || ''); add(ti, ti);
+    if (t.album) { const al = cleanTitle(t.album); add(al, al); }
+  }
+  return (snapPool = { of: tracks, list: [...m] }).list;
+}
+function snapText(text){
+  const list = snapNames(); let items = text.trim().split(/\s+/).filter(Boolean).map(w => ({ w }));
+  if (!list.length || !items.length) return text.trim();
+  for (let round = 0; round < 3; round++) {
+    let best = null;
+    for (let i = 0; i < items.length; i++)
+      for (let size = 1; size <= 6 && i + size <= items.length; size++) {
+        const span = items.slice(i, i + size); if (span.some(x => x.name)) break;
+        const wk = sound(span.map(x => x.w).join(' ')); if (wk.length < 3) continue;
+        let top = 0, key = '', name = '', rival = 0;
+        for (const [k, n] of list) {
+          if (Math.abs(k.length - wk.length) > k.length * 0.5) continue;
+          const s = sim(wk, k);
+          if (s > top) { if (n !== name) rival = Math.max(rival, top); top = s; key = k; name = n; }
+          else if (n !== name && s > rival) rival = s;
+        }
+        const need = key.length >= 8 ? 0.68 : key.length >= 6 ? 0.72 : 0.75;
+        if (top < need || rival >= top) continue;
+        const score = top + size * 0.01;
+        if (!best || score > best.score) best = { score, i, size, name };
+      }
+    if (!best) break;
+    items.splice(best.i, best.size, { name: best.name });
+  }
+  const names = items.filter(x => x.name).map(x => x.name);
+  return names.length ? [...new Set(names)].join(' – ') : text.trim();
 }
 /* ---------- comparaison « à l'accent » ----------
    Tu dis un nom anglais, Whisper l'écrit comme un mot français qui sonne pareil (« Aïouè tou hèle »).
