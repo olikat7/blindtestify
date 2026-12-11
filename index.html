@@ -2070,10 +2070,10 @@ const WORKER_SRC = `
 import { pipeline, env } from '${WHISPER_LIB}';
 env.allowLocalModels = false;
 let asr = null;
-async function load(model, webgpu){
+async function load(model, webgpu, dtype){
   const opts = (device) => ({
     device,
-    dtype: device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : 'q8',
+    dtype: device === 'webgpu' ? { encoder_model: 'fp32', decoder_model_merged: 'q4' } : (dtype || 'q8'),
     progress_callback: p => self.postMessage({ type: 'progress', p }),
   });
   if (webgpu) {
@@ -2098,7 +2098,7 @@ async function withPrompt(audio, lang, prompt, maxTokens){
 self.onmessage = async ({ data: m }) => {
   if (m.type === 'load') {
     try {
-      const device = await load(m.model, m.webgpu);
+      const device = await load(m.model, m.webgpu, m.dtype);
       await asr(new Float32Array(16000), { language: 'fr', task: 'transcribe' }); // préchauffage
       self.postMessage({ type: 'ready', device });
     } catch (e) { self.postMessage({ type: 'error', message: String(e && e.message || e) }); }
@@ -2130,13 +2130,25 @@ const useHybrid = () => settings.engine === 'hybrid' && wh.ready && !!SR;
 // deux fois de suite pendant son chargement, il n'est plus chargé (Réglages → changer de modèle pour réessayer).
 // Téléphone : « base » en version compressée (q8, environ 75 Mo, bien meilleur que « tiny » sur les noms) ;
 // si son chargement n'a pas abouti (plantage), on passe pour de bon à « tiny » (environ 40 Mo)
-function whModel(){ return MOBILE ? (LS.get('bt_wh_mob') === 'tiny' ? WHISPER_MODELS.tiny : WHISPER_MODELS.base) : WHISPER_MODELS[settings.whisperModel] || WHISPER_MODELS.base; }
+// Téléphone, 3 paliers (on descend d'un cran si le chargement a fait planter la page) :
+//  « hq »   : base avec la partie « écoute » (encodeur) en pleine précision, ~130 Mo. La compression de l'encodeur
+//             faisait perdre beaucoup de précision (sons mal reconnus, surtout l'anglais) : c'est elle qui comptait le plus.
+//  « base » : base entièrement compressé (q8, ~75 Mo) ;  « tiny » : le plus léger (~40 Mo).
+// v3 : les rechargements (mise à jour automatique de la page) étaient pris pour des plantages et faisaient
+// descendre le modèle jusqu'à « tiny » : on repart du meilleur pour tout le monde
+if (MOBILE && LS.get('bt_wh_v') !== '3') { LS.set('bt_wh_mob', 'hq'); LS.del('bt_wh_tries'); LS.set('bt_wh_v', '3'); }
+// la page qui se ferme ou se recharge normalement n'a pas planté (un vrai plantage ne prévient pas)
+addEventListener('pagehide', () => { if (!wh.ready) LS.del('bt_wh_tries'); });
+const whTier = () => LS.get('bt_wh_mob') || 'hq';
+function whModel(){ return MOBILE ? (whTier() === 'tiny' ? WHISPER_MODELS.tiny : WHISPER_MODELS.base) : WHISPER_MODELS[settings.whisperModel] || WHISPER_MODELS.base; }
+const whDtype = () => MOBILE && whTier() === 'hq' ? { encoder_model: 'fp32', decoder_model_merged: 'q8' } : 'q8';
 function whLoad(){
   if (settings.engine === 'chrome' || wh.worker || wh.failed) return;
   let tries = +(LS.get('bt_wh_tries') || 0);
-  if (MOBILE && tries >= 1 && LS.get('bt_wh_mob') !== 'tiny') {
-    LS.set('bt_wh_mob', 'tiny'); LS.del('bt_wh_tries'); tries = 0;
-    elog('Whisper « base » trop lourd pour ce téléphone : version légère (« tiny »)', 'err');
+  if (MOBILE && tries >= 1 && whTier() !== 'tiny') {
+    const down = whTier() === 'hq' ? 'base' : 'tiny';
+    LS.set('bt_wh_mob', down); LS.del('bt_wh_tries'); tries = 0;
+    elog('Whisper trop lourd pour ce téléphone : version plus légère (« ' + down + ' »)', 'err');
   }
   if (tries >= 2) { wh.failed = true; elog('Whisper désactivé : son chargement a fait planter la page (Réglages → modèle pour réessayer)', 'err'); return; }
   LS.set('bt_wh_tries', String(tries + 1)); // remis à zéro quand Whisper est prêt
@@ -2158,7 +2170,7 @@ function whLoad(){
     else if (m.type === 'text') whText(m);
   };
   wh.worker.onerror = ev => whFail(ev.message || 'erreur du worker');
-  wh.worker.postMessage({ type: 'load', model: whModel(), webgpu: !MOBILE && !!navigator.gpu, lang: 'fr' });
+  wh.worker.postMessage({ type: 'load', model: whModel(), webgpu: !MOBILE && !!navigator.gpu, dtype: whDtype(), lang: 'fr' });
   elog('chargement de Whisper…');
 }
 function whFail(msg){
