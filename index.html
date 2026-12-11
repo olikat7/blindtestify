@@ -145,7 +145,7 @@
   /* ---------- game stage ---------- */
   /* « Titre » aligné sur le haut de la pochette, et tout ancré en haut : la pochette ne bouge plus
      quand la réponse apparaît (avant, le bloc se recentrait verticalement et la pochette glissait de quelques pixels) */
-  .stage{min-height:100%;display:flex;align-items:flex-start;align-content:flex-start;justify-content:center;gap:48px;padding:40px 32px 32px;flex-wrap:wrap;
+  .stage{min-height:100%;display:flex;align-items:flex-start;align-content:flex-start;justify-content:center;gap:24px 48px;padding:28px 32px 16px;flex-wrap:wrap;
          background:linear-gradient(180deg, var(--panel2) 0%, var(--bg) 70%)}
   /* écran d'accueil et écran de fin : toujours centrés */
   .stage:has(> .welcome:not([hidden])), .stage:has(> .endbox:not([hidden])){align-items:center;align-content:center}
@@ -185,7 +185,7 @@
 
   /* ---------- réponse au micro ---------- */
   /* rangée du micro, sous la pochette et les infos ; isolation : l'anneau (derrière le bouton) reste visible */
-  .answer{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:-16px;isolation:isolate;text-align:center}
+  .answer{flex:1 1 100%;display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:-16px;isolation:isolate;text-align:center}
   #meta[hidden] + .answer{display:none}
   .mic{display:flex;align-items:center;gap:10px;background:var(--accent);color:var(--on-accent);border:none;border-radius:999px;padding:12px 24px;font-weight:700;flex:none;transition:transform .1s}
   .mic:hover{transform:scale(1.04);background:var(--accent2)}
@@ -193,7 +193,15 @@
   .mic.on{background:var(--danger);color:#fff;animation:pulse 1.1s infinite}
   @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--danger) 60%, transparent)}70%{box-shadow:0 0 0 14px transparent}100%{box-shadow:0 0 0 0 transparent}}
   .heard{color:var(--muted);font-style:italic;min-width:0}
-  .typed{display:none}
+  .heard:empty{display:none} /* rien d'entendu : pas d'espace vide entre le micro et le champ écrit */
+  /* réponse écrite (PC et téléphone) : un seul champ libre sous le micro ; 16 px au moins, sinon l'iPhone zoome sur le champ */
+  .typed{display:flex;align-items:center;gap:6px;width:min(340px,82vw);padding:4px 4px 4px 18px;border-radius:26px;background:var(--panel2);border:1px solid transparent}
+  .typed:focus-within{border-color:var(--accent)}
+  .typed input{flex:1;min-width:0;height:40px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
+  .typed input::placeholder{color:var(--muted)}
+  .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer}
+  .typed button svg{width:20px;height:20px}
+  .typed:has(input:placeholder-shown) button{background:var(--track);color:var(--muted)}
   .heard.ignored{color:var(--muted)}
   /* mode mains libres : un gros bouton rond, micro allumé (vert) ou coupé (gris, barré) */
   /* cercle autour du micro qui suit le volume capté (--lvl de 0 à 1) : vert, orange quand c'est fort */
@@ -357,13 +365,7 @@
     body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
     body.m-ask .heard{font-size:17px}
     /* champ de réponse écrite, sous le micro (16 px au moins : sinon l'iPhone zoome sur le champ) */
-    body.m-ask .typed{display:flex;align-items:center;gap:6px;width:min(320px,82vw);margin-top:10px;padding:4px 4px 4px 18px;border-radius:26px;background:var(--panel2);border:1px solid transparent}
-    body.m-ask .typed:focus-within{border-color:var(--accent)}
-    .typed input{flex:1;min-width:0;height:40px;border:0;outline:0;background:none;color:var(--text);font:inherit;font-size:17px}
-    .typed input::placeholder{color:var(--muted)}
-    .typed button{flex:none;width:40px;height:40px;border:0;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);cursor:pointer}
-    .typed button svg{width:20px;height:20px}
-    .typed:has(input:placeholder-shown) button{background:var(--track);color:var(--muted)}
+    body.m-ask .typed{width:min(320px,82vw);margin-top:10px}
     body.m-show #micBtn{display:none}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
@@ -463,9 +465,9 @@
   .swhead b{font-size:16px}
   .swhead button{border:none;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
   .swnote{font-size:12px;color:var(--muted);margin:0 0 10px}
-  .swpresets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-  .swpresets button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:5px 11px 5px 5px;font-size:13px}
-  .swpresets i{width:20px;height:20px;border-radius:50%;border:1px solid var(--line);flex:none}
+  .swpalrow{display:flex;gap:6px;margin-bottom:10px}
+  .swpalrow select{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:8px 10px;font-size:16px}
+  .swpalrow button{flex:none;width:44px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;font-size:24px;line-height:1;padding:0 0 3px}
   .swrow{display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid var(--line)}
   .swrow span{flex:1;font-size:14px;line-height:1.25}
   .swrow code{font-size:11px;color:var(--muted);width:58px;text-align:right}
@@ -644,7 +646,7 @@ try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police
         <div class="heard" id="heard"></div>
         <!-- téléphone : à défaut du micro, la réponse écrite (un seul champ libre : titre, artiste… dans n'importe quel ordre) -->
         <form class="typed" id="typedForm" autocomplete="off">
-          <input id="typedIn" type="text" placeholder="…ou écris ta réponse" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
+          <input id="typedIn" type="text" placeholder="…ou écris ta réponse (titre, artiste)" enterkeyhint="send" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ta réponse">
           <button type="submit" id="typedGo" aria-label="Valider la réponse">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z"/></svg>
           </button>
@@ -822,7 +824,12 @@ try { const f = JSON.parse(localStorage.getItem('bt_font') || 'null'); // police
 <div class="swpanel" id="swPanel" hidden>
   <div class="swhead"><b>Nuancier</b><button id="swClose" aria-label="Fermer le nuancier">✕</button></div>
   <p class="swnote">Temporaire : choisis une palette, ou règle le fond, le texte et les boutons ; la page suit tout de suite. Le choix reste en mémoire sur cet appareil.</p>
-  <div class="swpresets" id="swPresets"></div>
+  <div class="swsec">Palettes <span id="swPalCount"></span></div>
+  <div class="swpalrow">
+    <button type="button" id="swPPrev" aria-label="Palette précédente">‹</button>
+    <select id="swPal" aria-label="Palette de couleurs"></select>
+    <button type="button" id="swPNext" aria-label="Palette suivante">›</button>
+  </div>
   <div id="swList"></div>
   <div class="swsec">Police du titre <span id="swFontCount"></span></div>
   <div class="swprev">Shut up &amp; guess!</div>
@@ -3808,14 +3815,80 @@ updateFavicon();
 /* ===================== Nuancier (TEMPORAIRE) ===================== */
 // Essai de couleurs en direct : chaque couleur est une variable CSS (:root) ; le choix est gardé dans bt_theme
 const SW_VARS = [['--bg', 'Fond'], ['--text', 'Texte'], ['--accent', 'Boutons']];
-const SW_PRESETS = {
-  'Citron': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#8cf037' },
-  'Océan': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#2f7bf5' },
-  'Corail': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#ff6b57' },
-  'Violet': { '--bg': '#ffffff', '--text': '#16161a', '--accent': '#7c4dff' },
-  'Crème': { '--bg': '#fbf8f3', '--text': '#2a2420', '--accent': '#e2a03f' },
-  'Sombre (avant)': { '--bg': '#121212', '--text': '#ffffff', '--accent': '#8cf037' },
-};
+// Palettes : [groupe, [[nom, fond, texte, boutons], …]] (66 en tout)
+const SW_PALETTES = [
+  ['Clair', [
+    ['Citron', '#ffffff', '#16161a', '#8cf037'],
+    ['Océan', '#ffffff', '#16161a', '#2f7bf5'],
+    ['Corail', '#ffffff', '#16161a', '#ff6b57'],
+    ['Violet', '#ffffff', '#16161a', '#7c4dff'],
+    ['Menthe', '#ffffff', '#16161a', '#2ecc9a'],
+    ['Framboise', '#ffffff', '#16161a', '#e8336d'],
+    ['Mandarine', '#ffffff', '#16161a', '#ff8a1f'],
+    ['Turquoise', '#ffffff', '#16161a', '#14b8c4'],
+    ['Lavande', '#ffffff', '#16161a', '#a78bfa'],
+    ['Jaune soleil', '#ffffff', '#16161a', '#ffd23f'],
+    ['Rose bonbon', '#ffffff', '#16161a', '#ff7eb6'],
+    ['Émeraude', '#ffffff', '#16161a', '#10a36b'],
+    ['Indigo', '#ffffff', '#16161a', '#4f46e5'],
+    ['Cerise', '#ffffff', '#16161a', '#e11d48'],
+    ['Cobalt', '#ffffff', '#16161a', '#1d4ed8'],
+    ['Pistache', '#ffffff', '#16161a', '#b5e655'],
+    ['Pêche', '#ffffff', '#16161a', '#ffab76'],
+    ['Ciel', '#ffffff', '#16161a', '#4cc9f0'],
+    ['Prune', '#ffffff', '#16161a', '#8e3b8f'],
+    ['Noir et blanc', '#ffffff', '#16161a', '#16161a']] ],
+  ['Doux', [
+    ['Crème', '#fbf8f3', '#2a2420', '#e2a03f'],
+    ['Sable', '#f6efe4', '#3a2f25', '#c8553d'],
+    ['Papier', '#faf7f0', '#222222', '#2b59c3'],
+    ['Lin', '#f3efe7', '#2d2a26', '#6b8f71'],
+    ['Rose poudré', '#fff1f4', '#3b1f2b', '#ff5d8f'],
+    ['Bleu pâle', '#eef5ff', '#13233d', '#3a7bfd'],
+    ['Menthe pâle', '#ecfbf4', '#12332a', '#19b37a'],
+    ['Lilas pâle', '#f5f0ff', '#2a1f45', '#8b5cf6'],
+    ['Citron pâle', '#fffbe6', '#2e2a12', '#f2c200'],
+    ['Pêche pâle', '#fff3ea', '#3b2416', '#ff7a45'],
+    ['Brume', '#eef1f4', '#1e2630', '#5b7cfa'],
+    ['Pierre', '#f2f2ef', '#262624', '#d9480f'],
+    ['Sauge', '#eef3ec', '#1f2a1e', '#4e8c4a'],
+    ['Terracotta', '#fbf1ea', '#3a2117', '#c65d3b'],
+    ['Marine', '#f7f9fc', '#0b1b3a', '#ff6b35'],
+    ['Moutarde', '#fbf6e9', '#2b2414', '#d4a017'],
+    ['Bubblegum', '#fff5fb', '#3a0f2e', '#ff3ea5'],
+    ['Aqua', '#effcfc', '#0d3236', '#00b3b3'],
+    ['Rétro', '#fdf3e1', '#2e1f12', '#e4572e'],
+    ['Scandinave', '#f7f7f5', '#1f2933', '#e07a5f']] ],
+  ['Fond coloré', [
+    ['Jaune pop', '#ffe44d', '#1a1a1a', '#1a1a1a'],
+    ['Bleu électrique', '#2f5bff', '#ffffff', '#ffe44d'],
+    ['Rose fluo', '#ff4fa3', '#ffffff', '#1a1a1a'],
+    ['Prairie', '#c9f27a', '#14260a', '#14260a'],
+    ['Orange vif', '#ff7a1a', '#1a1a1a', '#ffffff'],
+    ['Lilas', '#c7b8ff', '#1d1340', '#1d1340'],
+    ['Menthe vive', '#a8f0d1', '#0f2e22', '#ff5d73'],
+    ['Corail vif', '#ff8c78', '#2b0f0a', '#ffffff'],
+    ['Bleu ciel', '#9fd8ff', '#0b2238', '#ff5d8f'],
+    ['Abricot', '#ffc9a8', '#3a1d0e', '#3a1d0e'],
+    ['Vert sapin', '#1f6f4a', '#ffffff', '#ffd23f'],
+    ['Rouge tomate', '#e5383b', '#ffffff', '#1a1a1a']] ],
+  ['Sombre', [
+    ['Sombre (avant)', '#121212', '#ffffff', '#8cf037'],
+    ['Nuit bleue', '#0f172a', '#e2e8f0', '#38bdf8'],
+    ['Minuit violet', '#1a1033', '#f1eaff', '#b388ff'],
+    ['Charbon orange', '#1c1c1c', '#f5f5f5', '#ff8a1f'],
+    ['Forêt', '#0f1f17', '#e6f2ea', '#4ade80'],
+    ['Bordeaux', '#2a0f17', '#fbe9ee', '#ff5d8f'],
+    ['Ardoise', '#1f2933', '#f0f4f8', '#f7c948'],
+    ['Encre', '#0b0b0f', '#ffffff', '#ff3e6c'],
+    ['Océan profond', '#062a3a', '#e3f6fb', '#22d3ee'],
+    ['Cacao', '#2b1d16', '#f6ece4', '#e2a03f'],
+    ['Néon', '#0a0a0a', '#ffffff', '#39ff14'],
+    ['Cyberpunk', '#120b24', '#f8f0ff', '#ff2bd6'],
+    ['Rétro sombre', '#22201c', '#f2e8d5', '#e4572e'],
+    ['Noir total', '#111111', '#f5f5f5', '#f5f5f5']] ],
+];
+const SW_PAL_OPTS = SW_PALETTES.flatMap(([grp, list]) => list.map(([name, bg, text, accent]) => ({ grp, name, bg, text, accent })));
 // icône / texte sur les boutons : noir sur une couleur claire, blanc sur une couleur foncée
 function swOnAccent(hex){
   const n = parseInt(hex.slice(1), 16), lin = c => (c /= 255) <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
@@ -3841,13 +3914,26 @@ function swRender(){
     row.append(name, code, inp); $('#swList').append(row);
   }
 }
-for (const [name, pal] of Object.entries(SW_PRESETS)) {
-  const b = document.createElement('button');
-  const dot = document.createElement('i'); dot.style.background = `linear-gradient(135deg, ${pal['--bg']} 50%, ${pal['--accent']} 50%)`;
-  b.append(dot, name);
-  b.onclick = () => { for (const k in pal) swSet(k, pal[k]); swSave(); swRender(); updateFavicon(); };
-  $('#swPresets').append(b);
+function swApplyPalette(i){
+  const o = SW_PAL_OPTS[i]; if (!o) return;
+  $('#swPal').value = String(i); LS.set('bt_palette', String(i));
+  swSet('--bg', o.bg); swSet('--text', o.text); swSet('--accent', o.accent); swSave(); swRender(); updateFavicon();
 }
+function swRenderPalettes(){
+  const sel = $('#swPal');
+  if (!sel.options.length) {
+    let grp = null;
+    SW_PAL_OPTS.forEach((o, i) => {
+      if (!grp || grp.label !== o.grp) { grp = document.createElement('optgroup'); grp.label = o.grp; sel.append(grp); }
+      grp.append(new Option(o.name, String(i)));
+    });
+    $('#swPalCount').textContent = SW_PAL_OPTS.length + ' combinaisons';
+  }
+  sel.value = LS.get('bt_palette') || '0';
+}
+$('#swPal').onchange = ev => swApplyPalette(+ev.target.value);
+$('#swPPrev').onclick = () => swApplyPalette((+$('#swPal').value - 1 + SW_PAL_OPTS.length) % SW_PAL_OPTS.length);
+$('#swPNext').onclick = () => swApplyPalette((+$('#swPal').value + 1) % SW_PAL_OPTS.length);
 // Polices du titre : toutes les Google Fonts lisibles en lettres latines (liste officielle du 11/12/2026), par catégorie.
 // Chaque entrée : « Nom » ou « Nom|graisses » quand la police n'existe pas en graisse normale (400).
 const GF_LIST = [
@@ -3899,11 +3985,11 @@ $('#swFont').onchange = ev => swApplyFont(+ev.target.value);
 $('#swFPrev').onclick = () => swApplyFont((+$('#swFont').value - 1 + SW_FONT_OPTS.length) % SW_FONT_OPTS.length);
 $('#swFNext').onclick = () => swApplyFont((+$('#swFont').value + 1) % SW_FONT_OPTS.length);
 $('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
-$('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
+$('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderPalettes(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 1; } };
 $('#swClose').onclick = () => { $('#swPanel').hidden = true; };
 $('#swReset').onclick = () => {
   for (const v of [...SW_VARS.map(x => x[0]), ...SW_EXTRA]) swRoot.style.removeProperty(v);
-  LS.del('bt_theme'); LS.del('bt_font'); swRender(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
+  LS.del('bt_theme'); LS.del('bt_font'); LS.del('bt_palette'); swRender(); swRenderPalettes(); swRenderFonts(); updateFavicon(); $('#swScale').value = 1;
 };
 $('#swCopy').onclick = async () => {
   const txt = SW_VARS.map(([v, label]) => label + ' : ' + swGet(v)).join('\n')
