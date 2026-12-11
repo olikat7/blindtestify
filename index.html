@@ -314,14 +314,19 @@
     body.m-ask #vGame{height:100%}
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
     body.m-ask .answer{margin-top:0;gap:18px}
-    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh);--gap:7px;--rw:7px;--rv:7px}
+    body.m-ask .mic.ear{width:min(70vw,48vh);height:min(70vw,48vh);width:min(70vw,44dvh);height:min(70vw,44dvh);--gap:7px;--rw:7px;--rv:7px}
     /* le micro est ~1,75× plus grand que sur PC : cercle 1,75× plus épais, pour le même aspect */
     body.m-ask .mic.ear.talk{--rv:24px}
     body.m-ask .mic.ear.busy::after{inset:-14px;border-width:7px}
     body.m-ask .heard{font-size:17px}
     body.m-show #micBtn{display:none}
-    body.m-show .cover{width:min(200px,24vh)}
-    body.m-show .mscore{margin-top:12px}
+    /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
+       numéro du morceau et score côte à côte, sur une seule ligne */
+    body.m-show .cover{width:min(200px,22vh);width:min(200px,22dvh)}
+    body.m-show .stage{gap:10px;padding-top:4px;padding-bottom:8px}
+    body.m-show .answer{flex-direction:row;justify-content:center;align-items:center;gap:18px;margin-top:6px}
+    body.m-show .mcount{margin:0}
+    body.m-show .mscore{margin-top:0}
     /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
     .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
     .btns{gap:22px}
@@ -339,7 +344,7 @@
       padding:10px 0 calc(22px + env(safe-area-inset-bottom))}
     .mctl[hidden]{display:none !important}
     #mPrev:disabled{opacity:.3}
-    body.m-show .mcount{margin:8px 0 0}
+
     .mscore{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:9px 20px 9px 16px;border-radius:999px;
             background:rgba(140,240,55,.12);border:1px solid rgba(140,240,55,.35);color:var(--accent)}
     .mscore[hidden]{display:none}
