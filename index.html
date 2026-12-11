@@ -79,6 +79,17 @@
   .pl b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pl small{color:var(--muted)}
   .empty{color:var(--muted);padding:30px 0}
+  .dz-box{margin:-4px 0 20px}
+  .dz-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dz-logo{font-weight:800;color:#a238ff;letter-spacing:.3px}
+  .dz-row input{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 14px;flex:1;min-width:220px}
+  .dz-row .btn{padding:8px 18px}
+  .dz-users{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .dz-users button{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:4px 12px 4px 4px}
+  .dz-users img{width:28px;height:28px;border-radius:50%}
+  .dz-note{color:var(--muted);font-size:13px;margin:8px 0 0}
+  .dz-note a{color:var(--text);cursor:pointer;text-decoration:underline}
+  .pl small .dz{color:#a238ff;font-weight:700}
 
   /* ---------- game stage ---------- */
   /* « Titre » aligné sur le haut de la pochette, et tout ancré en haut : la pochette ne bouge plus
@@ -377,6 +388,17 @@
         <input type="search" id="plSearch" placeholder="Rechercher une playlist…">
         <label><input type="checkbox" id="plMine" checked> Seulement mes playlists</label>
       </div>
+      <!-- Deezer : pas de connexion possible (Deezer n'ouvre plus de nouvelles applis) ; les playlists publiques
+           se lisent sans compte : nom de profil, lien du profil ou lien d'une playlist -->
+      <div class="dz-box">
+        <div class="dz-row">
+          <span class="dz-logo">Deezer</span>
+          <input type="text" id="dzIn" placeholder="Ton nom de profil Deezer, ou le lien de ton profil / d'une playlist">
+          <button class="btn" id="dzGo">Ajouter</button>
+        </div>
+        <div class="dz-users" id="dzUsers" hidden></div>
+        <p class="dz-note" id="dzNote" hidden></p>
+      </div>
       <div class="grid" id="plGrid"></div>
       <div class="empty" id="plEmpty" hidden></div>
     </div>
@@ -674,7 +696,7 @@ for (const ev of ['touchend', 'click', 'keydown']) document.addEventListener(ev,
 // à garder éveillée. Le micro n'est ouvert que le temps de ta réponse (« appuie pour répondre ») : iOS ne
 // passe le son en « mode appel » que pendant ce temps-là. (Une 1re version, micro ouvert en permanence, dégradait le son.)
 if (IOS && settings.outV !== 2) { if (settings.output === 'remote') settings.output = 'auto'; settings.outV = 2; saveSettings(); }
-const PREVIEW = () => settings.output === 'preview' || (settings.output === 'auto' && IOS);
+const PREVIEW = () => settings.output === 'preview' || (settings.output === 'auto' && IOS) || playlist?.src === 'deezer';
 const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.output !== 'page' && MOBILE));
 const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
@@ -777,6 +799,7 @@ async function showPicker(){
       $('#meName').textContent = me.display_name || me.id;
       playlists = (await fetchAll('/me/playlists?limit=50')).filter(Boolean);
     } catch (e) { $('#plEmpty').textContent = 'Impossible de charger les playlists : ' + e.message; return; }
+    await dzLoadAll();
   }
   renderPlaylists();
 }
@@ -785,7 +808,7 @@ function renderPlaylists(){
   const q = $('#plSearch').value.trim().toLowerCase();
   const mine = $('#plMine').checked;
   const list = playlists.filter(p =>
-    (!mine || (me && p.owner?.id === me.id) || p.collaborative) &&
+    (!mine || p.src === 'deezer' || (me && p.owner?.id === me.id) || p.collaborative) &&
     (!q || (p.name || '').toLowerCase().includes(q)));
   const grid = $('#plGrid'); grid.innerHTML = '';
   for (const p of list) {
@@ -795,6 +818,7 @@ function renderPlaylists(){
     const name = document.createElement('b'); name.textContent = p.name;
     const total = p.tracks?.total ?? p.items?.total;
     const sub = document.createElement('small'); sub.textContent = (total != null ? total + ' titres · ' : '') + (p.owner?.display_name || '');
+    if (p.src === 'deezer') { const dz = document.createElement('span'); dz.className = 'dz'; dz.textContent = 'Deezer · '; sub.prepend(dz); }
     b.append(img, name, sub);
     b.onclick = () => choosePlaylist(p);
     grid.append(b);
@@ -815,7 +839,8 @@ function readItems(items, offset, seen, out){
       artist: (t.artists || []).map(a => a.name).join(', '),
       album: t.album?.name || '', image: imgs[0]?.url || '', duration: t.duration_ms,
       year: (t.album?.release_date || '').slice(0, 4), // année de sortie de l'album
-      isrc: t.external_ids?.isrc || '', // code du morceau, pour retrouver son extrait sur Deezer      pos: offset + i, // place dans la playlist (pour l'y remettre si le verdict est corrigé)
+      isrc: t.external_ids?.isrc || '', // code du morceau, pour retrouver son extrait sur Deezer
+      pos: offset + i, // place dans la playlist (pour l'y remettre si le verdict est corrigé)
     });
   }
   return out;
@@ -846,6 +871,7 @@ function plLoadStatus(n, total){
   if (!current && $('#endBox').hidden) $('#welcomeSub').textContent = (n == null ? tracks.length + ' morceaux jouables' : tracks.length + ' morceaux prêts (' + n + ' / ' + total + ' chargés)') + ' · ' + gameLenText();
 }
 async function choosePlaylist(p){
+  if (p.src === 'deezer') return dzChoose(p);
   const id = ++plLoadId;
   toast('Chargement des morceaux de « ' + p.name + ' »…');
   let first, base, lim;
@@ -861,9 +887,18 @@ async function choosePlaylist(p){
   const list = readItems(first.items, 0, seen, []);
   const size = (first.items || []).length, total = Math.max(first.total || 0, size);
   if (!list.length && total <= size) { toast('Aucun morceau jouable dans cette playlist.', true); return; }
-  playlist = p; tracks = list;
+  setPlaylist(p, list);
   const rest = total > size ? loadRest(p, base, lim, size, total, seen, id) : null;
   if (!list.length) { await rest; if (id !== plLoadId) return; if (!tracks.length) { toast('Aucun morceau jouable dans cette playlist.', true); return; } }
+  playlistReady(p, rest ? [size, total] : null);
+}
+// nouvelle playlist : un changement de plateforme change aussi le lecteur (Deezer = extraits joués par la page)
+function setPlaylist(p, list){
+  const was = outMode();
+  playlist = p; tracks = list;
+  if (outMode() !== was) switchOutput();
+}
+function playlistReady(p, loading){
   LS.set('bt_playlist', p.id);
   resetGame();
   $('#plChip').hidden = false; $('#plChipName').textContent = p.name;
@@ -871,9 +906,103 @@ async function choosePlaylist(p){
   const plImg = p.images?.[0]?.url;
   $('#nowImg').hidden = !plImg; $('#nowImg').style.backgroundImage = plImg ? `url("${plImg}")` : '';
   $('#welcomeTitle').textContent = p.name;
-  $('#welcomeSub').textContent = tracks.length + ' morceaux jouables. Prêt ?';
-  if (rest) plLoadStatus(size, total);
+  $('#welcomeSub').textContent = tracks.length + ' morceaux jouables' + (p.src === 'deezer' ? ' (extraits de 30 s, Deezer)' : '') + '. Prêt ?';
+  if (loading) plLoadStatus(...loading);
   setView('game');
+}
+
+/* ===================== Playlists Deezer (sans connexion) =====================
+   Deezer n'ouvre plus de nouvelles applis : pas de bouton « Se connecter avec Deezer ». Mais les playlists
+   PUBLIQUES se lisent sans compte. On garde ton profil Deezer (et les playlists ajoutées par lien) sur l'appareil.
+   Musique : les extraits de 30 s de Deezer, joués par la page (ordinateur compris). */
+const dzSaved = () => { try { return JSON.parse(LS.get('bt_dz') || '{}'); } catch { return {}; } };
+const dzSave = o => LS.set('bt_dz', JSON.stringify(o));
+async function dzAll(path){ // toutes les pages d'une liste Deezer
+  let out = [], idx = 0;
+  for (let k = 0; k < 40; k++) {
+    const j = await dzJsonp(path + (path.includes('?') ? '&' : '?') + 'limit=100&index=' + idx);
+    if (j?.error) throw new Error(j.error.message || 'Deezer : erreur');
+    out = out.concat(j?.data || []); idx += 100;
+    if (!j?.next || !(j.data || []).length) break;
+  }
+  return out;
+}
+const dzPl = (d, owner) => ({ src: 'deezer', id: 'dz:' + d.id, dz: d.id, name: d.title, images: [{ url: d.picture_big || d.picture_medium }],
+  tracks: { total: d.nb_tracks }, owner: { display_name: owner || d.creator?.name || d.user?.name || '' } });
+async function dzLoadAll(){
+  const sv = dzSaved(), found = [];
+  try {
+    if (sv.user) for (const d of await dzAll('user/' + sv.user.id + '/playlists')) if (d.public !== false) found.push(dzPl(d));
+    for (const d of sv.pls || []) found.push(dzPl(d));
+  } catch (e) { elog('playlists Deezer : ' + e.message, 'err'); }
+  const ids = new Set(); playlists = playlists.filter(p => p.src !== 'deezer');
+  for (const p of found) if (!ids.has(p.id)) { ids.add(p.id); playlists.push(p); }
+  dzNote();
+}
+function dzNote(){
+  const sv = dzSaved(), n = $('#dzNote'), nb = playlists.filter(p => p.src === 'deezer').length;
+  n.hidden = !sv.user && !(sv.pls || []).length; if (n.hidden) return;
+  n.innerHTML = '';
+  n.append((sv.user ? 'Profil Deezer : ' + sv.user.name : 'Playlists Deezer ajoutées') + ' · ' + nb + ' playlist' + (nb > 1 ? 's' : '') + ' publique' + (nb > 1 ? 's' : '') + ' · ');
+  const a = document.createElement('a'); a.textContent = 'retirer Deezer';
+  a.onclick = () => { dzSave({}); playlists = playlists.filter(p => p.src !== 'deezer'); dzNote(); renderPlaylists(); };
+  n.append(a);
+}
+async function dzUse(user){
+  const sv = dzSaved(); sv.user = { id: user.id, name: user.name }; dzSave(sv);
+  $('#dzUsers').hidden = true; $('#dzIn').value = '';
+  await dzLoadAll(); renderPlaylists();
+  const nb = playlists.filter(p => p.src === 'deezer').length;
+  toast(nb ? nb + ' playlist' + (nb > 1 ? 's' : '') + ' Deezer ajoutée' + (nb > 1 ? 's' : '') : 'Aucune playlist publique sur ce profil Deezer (passe-les en « publique » dans l\'app Deezer).', !nb);
+}
+async function dzAdd(){
+  const v = $('#dzIn').value.trim(); if (!v) return;
+  const box = $('#dzUsers'); box.hidden = true; box.innerHTML = '';
+  if (/link\.deezer\.com|deezer\.page\.link|dzr\.page\.link/.test(v)) {
+    toast('Ce lien court ne peut pas être lu par la page : ouvre-le, puis copie l\'adresse complète (deezer.com/…/profile/… ou …/playlist/…), ou tape ton nom de profil.', true); return;
+  }
+  try {
+    const pl = /playlist\/(\d+)/.exec(v), pr = /(?:profile|user)\/(\d+)/.exec(v) || (/^\d+$/.test(v) && [0, v]);
+    if (pl) {
+      const d = await dzJsonp('playlist/' + pl[1]);
+      if (d?.error) throw new Error(d.public === false ? 'playlist privée' : 'playlist introuvable (ou privée)');
+      const sv = dzSaved(); sv.pls = (sv.pls || []).filter(x => x.id !== d.id);
+      sv.pls.push({ id: d.id, title: d.title, nb_tracks: d.nb_tracks, picture_big: d.picture_big, creator: { name: d.creator?.name || '' } });
+      dzSave(sv); $('#dzIn').value = '';
+      await dzLoadAll(); renderPlaylists(); toast('Playlist Deezer « ' + d.title + ' » ajoutée'); return;
+    }
+    if (pr) {
+      const u = await dzJsonp('user/' + pr[1]);
+      if (u?.error || !u?.id) throw new Error('profil Deezer introuvable');
+      return dzUse(u);
+    }
+    const list = ((await dzJsonp('search/user?limit=8&q=' + encodeURIComponent(v)))?.data || []);
+    if (!list.length) { toast('Aucun profil Deezer à ce nom.', true); return; }
+    if (list.length === 1) return dzUse(list[0]);
+    for (const u of list) { // plusieurs profils : on te laisse choisir
+      const b = document.createElement('button');
+      const img = document.createElement('img'); img.src = u.picture_small || ''; img.alt = '';
+      b.append(img, document.createTextNode(u.name)); b.onclick = () => dzUse(u); box.append(b);
+    }
+    box.hidden = false;
+  } catch (e) { toast('Deezer : ' + e.message, true); }
+}
+async function dzChoose(p){
+  const id = ++plLoadId;
+  toast('Chargement des morceaux de « ' + p.name + ' »…');
+  let data;
+  try { data = await dzAll('playlist/' + p.dz + '/tracks'); }
+  catch (e) { toast('Deezer : ' + e.message, true); return; }
+  if (id !== plLoadId) return;
+  const seen = new Set(), list = [];
+  for (const [i, d] of data.entries()) {
+    if (!d || d.readable === false || !d.preview || seen.has(d.id)) continue; seen.add(d.id);
+    list.push({ uri: 'deezer:track:' + d.id, dzId: d.id, dzAlbum: d.album?.id, preview: d.preview, name: d.title, artist: d.artist?.name || '',
+      album: d.album?.title || '', image: d.album?.cover_xl || d.album?.cover_big || '', duration: (d.duration || 30) * 1000, year: '', isrc: '', pos: i });
+  }
+  if (!list.length) { toast('Aucun morceau jouable dans cette playlist Deezer.', true); return; }
+  setPlaylist(p, list);
+  playlistReady(p, null);
 }
 
 /* ===================== Retirer les morceaux trouvés de la playlist (option) =====================
@@ -892,7 +1021,7 @@ async function plItems(id, method, newBody, oldBody){
   }
 }
 async function syncPrune(e){
-  if (!e || !e.plId || !pruneOn(e.plName)) return;
+  if (!e || !e.plId || String(e.plId).startsWith('dz:') || !pruneOn(e.plName)) return;
   const want = !!(e.points.title && e.points.artist), t = e.track, name = e.plName || 'la playlist';
   if (want === !!e.pruned || e.pruneBusy) return;
   e.pruneBusy = true;
@@ -1076,7 +1205,8 @@ async function dzPreview(t){
   const c = dzCache.get(t.uri);
   if (c && c.exp > Date.now() / 1000 + 90) return c.url;
   let url = null;
-  if (t.isrc) try { url = (await dzJsonp('track/isrc:' + encodeURIComponent(t.isrc))).preview || null; } catch {}
+  if (t.dzId) { try { url = (await dzJsonp('track/' + t.dzId)).preview || null; } catch {} url = url || t.preview || null; }
+  if (!url && t.isrc) try { url = (await dzJsonp('track/isrc:' + encodeURIComponent(t.isrc))).preview || null; } catch {}
   if (!url) {
     const artist = t.artist.split(', ')[0], title = cleanTitle(t.name) || t.name;
     const same = d => norm(d.artist?.name || '') === norm(artist) || norm(d.title || '').includes(norm(title));
@@ -1110,6 +1240,10 @@ class PreviewPlayer {
   state(){ const a = this.a; return { paused: a.paused, position: (a.currentTime || 0) * 1000, duration: (a.duration || 30) * 1000, loading: this.loading }; }
   async load(t){
     this.loading = true; this.track = t; this.retried = false;
+    if (t.dzAlbum && !t.year) dzJsonp('album/' + t.dzAlbum).then(a => { // année : seulement dans la fiche de l'album Deezer
+      t.year = (a?.release_date || '').slice(0, 4);
+      if (t.year && current?.track === t) { $('#fYear').textContent = t.year; $('#rYear').hidden = $('#lYear').hidden = false; applyMask(); }
+    }).catch(() => {});
     onPlayerState({ paused: true, position: 0, duration: 30000, loading: true });
     const url = await dzPreview(t).catch(() => null);
     this.loading = false;
@@ -3218,6 +3352,8 @@ $('#changeClient').onclick = () => { closeSettings(); LS.del('bt_token'); $('#cl
 $('#logoutBtn').onclick = logout;
 $('#plChip').onclick = showPicker;
 $('#plSearch').oninput = renderPlaylists;
+$('#dzGo').onclick = dzAdd;
+$('#dzIn').onkeydown = ev => { if (ev.key === 'Enter') dzAdd(); };
 $('#plMine').onchange = renderPlaylists;
 $('#openSettings').onclick = openSettings;
 $('#closeSettings').onclick = closeSettings;
