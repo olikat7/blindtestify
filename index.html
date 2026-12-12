@@ -472,7 +472,8 @@
   /* rangées de cartes qui défilent de côté (modes de jeu, thèmes) */
   .sec{display:flex;align-items:center;gap:8px;margin:24px 0 10px;font-size:21px;font-weight:700}
   .sec svg{width:22px;height:22px;color:var(--accent-text)}
-  .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+  .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+  .rail::after{content:'';flex:none;width:6px} /* marge à droite après la dernière carte (Safari ignore le padding de droite) */
   .rail::-webkit-scrollbar{display:none}
   .gm{flex:none;width:min(44cqw,200px);scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;text-align:left;padding:0;
       border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);color:var(--text);font:inherit;cursor:default}
