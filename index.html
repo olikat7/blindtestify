@@ -114,7 +114,10 @@
   body[data-view="themes"] #vThemes,
   body[data-view="ranking"] #vRanking,
   body[data-view="account"] #vAccount{display:block}
-  body:not([data-view="game"]) footer{display:none}
+  /* plus de barre de lecture en bas (ni sur ordinateur ni sur téléphone) : en mode ordinateur, le jeu garde
+     les trois boutons du téléphone (précédent, pause / lecture, suivant) ; les raccourcis clavier restent */
+  footer{display:none !important}
+  html.desk body[data-view="game"] .mctl:not([hidden]){display:flex;gap:26px;align-items:center;justify-content:center;flex:none;padding:10px 0 26px}
 
   /* ---------- cards / forms ---------- */
   .center{max-width:620px;margin:48px auto;padding:0 20px}
@@ -276,21 +279,15 @@
   .plrank{margin:26px auto 0;width:min(420px,100%);box-sizing:border-box;padding:16px 14px 8px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:left;color:var(--text)}
   .plrank h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:18px}
   .plrank h3 svg{width:20px;height:20px;color:var(--accent-text)}
-  .podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;text-align:center;margin-top:8px}
-  .podium .who{display:flex;flex-direction:column;align-items:center;min-width:0}
-  .podium .av{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;background:var(--mute);color:var(--text)}
-  .podium .p1 .av{width:56px;height:56px;font-size:23px}
-  .podium .av i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;font:800 11px/20px var(--tfont);font-style:normal;color:#fff;background:#9aa1a9}
-  .podium .p1 .av i{background:#d4a017} .podium .p3 .av i{background:#b4652f}
-  .podium .crown{font-size:20px;line-height:1;margin-bottom:2px}
-  .podium .nm{margin-top:10px;font-weight:700;font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .podium .sc{font-weight:800;font-size:13.5px;color:var(--accent-text)}
-  .podium .step{width:100%;margin-top:6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--panel2)}
-  .podium .p1 .step{height:46px;background:color-mix(in srgb, #d4a017 22%, var(--panel))} .podium .p2 .step{height:30px} .podium .p3 .step{height:20px;background:color-mix(in srgb, #b4652f 16%, var(--panel))}
-  .plrank ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .plrank ol{list-style:none;margin:0;padding:0}
   .plrank li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:14.5px} .plrank li:first-child{border-top:0}
   .plrank li .pos{width:26px;color:var(--muted);font-weight:700} .plrank li .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--mute);flex:none}
   .plrank li .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .plrank li .sc{font-weight:800;color:var(--accent-text)}
+  /* les trois premiers : rang dans une pastille or / argent / bronze, avatar cerclé de la même couleur */
+  .plrank li.g1{--md:#d4a017} .plrank li.g2{--md:#9aa1a9} .plrank li.g3{--md:#b4652f}
+  .plrank li[class*="g"] .pos{color:transparent;position:relative}
+  .plrank li[class*="g"] .pos::after{content:attr(data-r);position:absolute;left:0;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:var(--md);color:#fff;font:800 12px/22px var(--tfont);text-align:center}
+  .plrank li[class*="g"] .av{box-shadow:0 0 0 2px var(--md);background:color-mix(in srgb, var(--md) 18%, var(--panel))}
   .plrank li.me{background:color-mix(in srgb, var(--accent) 9%, transparent);border-radius:10px}
   .plrank .none{color:var(--muted);font-size:13.5px;margin:8px 2px 4px}
   .stats{margin:30px auto 0;width:min(420px,100%);text-align:left;font-size:13px}
@@ -499,6 +496,19 @@
   .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
   .rail::after{content:'';flex:none;width:6px} /* marge à droite après la dernière carte (Safari ignore le padding de droite) */
   .rail::-webkit-scrollbar{display:none}
+  /* à la souris : on fait glisser la rangée, ou on clique sur les flèches ‹ › qui apparaissent au survol */
+  .railw{position:relative}
+  .rarr{display:none}
+  @media (hover:hover) and (pointer:fine){
+    .rail{cursor:grab;user-select:none;-webkit-user-select:none} .rail.drag{cursor:grabbing;scroll-snap-type:none} .rail.drag *{pointer-events:none}
+    .rail img{-webkit-user-drag:none;user-select:none}
+    .rarr{display:grid;place-items:center;position:absolute;top:calc(50% - 22px);width:40px;height:40px;border-radius:50%;padding:0;z-index:2;
+          border:1px solid var(--line);background:var(--panel);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.18);cursor:pointer;opacity:0;transition:opacity .15s}
+    .rarr svg{width:20px;height:20px}
+    .rarr.l{left:-6px} .rarr.r{right:-6px}
+    .railw:hover .rarr{opacity:1}
+    .railw.at-start .rarr.l, .railw.at-end .rarr.r{opacity:0;pointer-events:none}
+  }
   .gm{flex:none;width:min(44cqw,200px);scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;text-align:left;padding:0;
       border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);color:var(--text);font:inherit;cursor:default}
   .gm .art{aspect-ratio:1.25;display:grid;place-items:center;background:var(--panel2);color:var(--text)}
@@ -507,7 +517,7 @@
   .gm .tx{padding:10px 12px 12px}
   .gm b{display:block;font-size:16px;line-height:1.2}
   .gm small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:3px}
-  button.gm{cursor:pointer} button.gm .art{background:var(--accent);color:var(--on-accent)} button.gm:active{transform:scale(.98)}
+  button.gm{cursor:pointer} button.gm:active{transform:scale(.98)} /* même look que les autres cartes (pas de rouge pour les cartes jouables) */
   .sec .more{margin-left:auto;border:0;background:none;color:var(--accent-text);font:inherit;font-size:15px;font-weight:700;padding:4px 0}
   .gm .art img{width:100%;height:100%;object-fit:cover;display:block}
   button.gm .art.pic{background:var(--panel2)}
@@ -759,7 +769,7 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
         </button>
         <p class="startmsg" id="startMsg"></p>
         <div class="stats" id="statsBox" hidden></div>
-        <!-- classement de cette playlist : podium + suite (joueurs fictifs pour l'instant ; ta meilleure partie est réelle) -->
+        <!-- classement de cette playlist : une liste, les trois premiers en or / argent / bronze (joueurs fictifs pour l'instant ; ta meilleure partie est réelle) -->
         <div class="plrank" id="plRank" hidden></div>
         <p class="whstat" hidden></p>
       </div>
@@ -1959,6 +1969,39 @@ function statsSave(){
   LS.set('bt_stats', JSON.stringify(list));
 }
 // classement d'une playlist : joueurs fictifs (toujours les mêmes pour une playlist donnée) + ta meilleure partie réelle
+// Rangées de cartes à la souris (sur ordinateur, la molette ne fait pas défiler de côté) :
+// on peut faire glisser la rangée, et deux flèches ‹ › apparaissent au survol (cachées au bout de la rangée).
+(function railMouse(){
+  const arrow = d => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7') + '"/></svg>';
+  document.querySelectorAll('.rail').forEach(rail => {
+    const w = document.createElement('div'); w.className = 'railw';
+    rail.before(w); w.append(rail);
+    const edges = () => { const max = rail.scrollWidth - rail.clientWidth;
+      w.classList.toggle('at-start', rail.scrollLeft <= 4); w.classList.toggle('at-end', rail.scrollLeft >= max - 4); };
+    for (const d of [-1, 1]) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'rarr ' + (d < 0 ? 'l' : 'r');
+      b.setAttribute('aria-label', d < 0 ? 'Cartes précédentes' : 'Cartes suivantes'); b.innerHTML = arrow(d);
+      b.onclick = () => rail.scrollBy({ left: d * Math.max(200, rail.clientWidth * .8), behavior: 'smooth' });
+      w.append(b);
+    }
+    rail.addEventListener('scroll', edges, { passive: true });
+    new ResizeObserver(edges).observe(rail); new MutationObserver(edges).observe(rail, { childList: true });
+    // glisser à la souris (le toucher garde le défilement natif) ; un vrai glissé n'ouvre pas la carte
+    let x0 = 0, s0 = 0, moved = false, id = null;
+    rail.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return;
+      id = e.pointerId; x0 = e.clientX; s0 = rail.scrollLeft; moved = false; });
+    rail.addEventListener('pointermove', e => { if (e.pointerId !== id) return;
+      const dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) > 6) { moved = true; rail.classList.add('drag'); rail.setPointerCapture(id); }
+      if (moved) rail.scrollLeft = s0 - dx; });
+    const end = e => { if (e.pointerId !== id) return; id = null;
+      if (moved) { const sl = rail.scrollLeft; rail.classList.remove('drag'); rail.scrollLeft = sl;
+        const eat = ev => { ev.stopPropagation(); ev.preventDefault(); };
+        rail.addEventListener('click', eat, true); setTimeout(() => rail.removeEventListener('click', eat, true), 0); } };
+    rail.addEventListener('pointerup', end); rail.addEventListener('pointercancel', end);
+    edges();
+  });
+})();
 function renderPlRank(){
   const box = $('#plRank'); if (!box) return;
   const name = playlist?.name || ''; box.hidden = !name; if (!name) return;
@@ -1974,11 +2017,10 @@ function renderPlRank(){
   rows.sort((a, b) => b.v - a.v);
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ini = n => esc((n[0] || '?').toUpperCase());
-  const who = (r, k) => '<div class="who p' + k + '">' + (k === 1 ? '<div class="crown">👑</div>' : '') + '<div class="av">' + ini(r.n) + '<i>' + k + '</i></div>'
-    + '<div class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</div><div class="sc">' + r.v + ' %</div><div class="step"></div></div>';
-  let html = '<h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Classement</h3>';
-  html += '<div class="podium">' + who(rows[1], 2) + who(rows[0], 1) + who(rows[2], 3) + '</div><ol>';
-  rows.slice(3, 6).forEach((r, i) => { html += '<li' + (r.me ? ' class="me"' : '') + '><span class="pos">#' + (i + 4) + '</span><span class="av">' + ini(r.n) + '</span><span class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</span><span class="sc">' + r.v + ' %</span></li>'; });
+  let html = '<h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Classement</h3><ol>';
+  // une simple liste : les trois premiers en or, argent, bronze
+  rows.slice(0, 6).forEach((r, i) => { const cl = [i < 3 ? 'g' + (i + 1) : '', r.me ? 'me' : ''].join(' ').trim();
+    html += '<li' + (cl ? ' class="' + cl + '"' : '') + '><span class="pos" data-r="' + (i + 1) + '">#' + (i + 1) + '</span><span class="av">' + ini(r.n) + '</span><span class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</span><span class="sc">' + r.v + ' %</span></li>'; });
   const myPos = rows.findIndex(r => r.me);
   if (myPos >= 6) html += '<li class="me"><span class="pos">#' + (myPos + 1) + '</span><span class="av">' + ini(myName) + '</span><span class="nm">' + esc(myName) + ' (toi)</span><span class="sc">' + best + ' %</span></li>';
   html += '</ol>';
