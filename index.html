@@ -508,6 +508,15 @@
   .gm b{display:block;font-size:16px;line-height:1.2}
   .gm small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:3px}
   button.gm{cursor:pointer} button.gm .art{background:var(--accent);color:var(--on-accent)} button.gm:active{transform:scale(.98)}
+  .sec .more{margin-left:auto;border:0;background:none;color:var(--accent-text);font:inherit;font-size:15px;font-weight:700;padding:4px 0}
+  .gm .art img{width:100%;height:100%;object-fit:cover;display:block}
+  button.gm .art.pic{background:var(--panel2)}
+  .gm.all .art{background:var(--panel2);color:var(--text)}
+  /* étape en cours : « Classique · choisis ta thématique » ou « Rock · choisis ton mode » */
+  .flowbar{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:10px 10px 10px 14px;border-radius:14px;background:var(--accent);color:var(--on-accent);font-weight:700}
+  .flowbar .ftx{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .flowbar .ftx small{font-weight:400;opacity:.85}
+  .flowbar .fx{flex:none;border:0;background:color-mix(in srgb, var(--on-accent) 18%, transparent);color:inherit;width:30px;height:30px;border-radius:50%;font-size:14px;padding:0}
   .resume{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;margin:0 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-align:left}
   .resume img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
   .resume small{display:block;color:var(--muted);font-size:12.5px} .resume b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -642,6 +651,7 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <!-- Choix de la playlist -->
   <section class="view" id="vPicker">
     <div class="picker">
+      <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
       <h2>Choisis une playlist</h2>
       <p class="sub">Les morceaux seront tirés au hasard dans cette playlist.</p>
       <p class="whstat" hidden></p>
@@ -669,11 +679,12 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <!-- Onglet « Jouer » : les modes de jeu (seul le solo existe pour l'instant) -->
   <section class="view" id="vModes">
     <div class="tabpage">
+      <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
       <h2>Jouer</h2>
       <button class="resume" id="modeResume" hidden><img id="modeResumeImg" alt=""><span style="min-width:0"><small>Reprendre</small><b id="modeResumeName"></b></span></button>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>Solo</div>
       <div class="rail">
-        <button class="gm" id="modeSolo"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="tx"><b>Classique</b><small>Devine l'artiste et le titre, avec tes playlists</small></span></button>
+        <button class="gm" id="modeSolo"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="tx"><b>Classique</b><small>Une série de 10 ou 20 morceaux : trouve l'artiste et le titre</small></span></button>
         <div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="tx"><b>Contre la montre</b><small>Le plus de bonnes réponses en 2 minutes</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="tx"><b>Survie</b><small>3 vies : une erreur, une vie en moins</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="tx"><b>Intro éclair</b><small>Une seule seconde pour trouver</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span class="tx"><b>Quelle année ?</b><small>Devine l'année de sortie</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="tx"><b>Défi du jour</b><small>Les mêmes morceaux pour tout le monde</small></span></div>
       </div>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.3.3 3.8 2 4 4.5"/></svg>Multijoueur</div>
@@ -686,7 +697,10 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <!-- Onglet « Thèmes » : pas encore réel (aperçu) -->
   <section class="view" id="vThemes">
     <div class="tabpage">
+      <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
       <h2>Thèmes</h2>
+      <div class="sec" id="plSec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 11h12M3 16h8"/><circle cx="17" cy="17" r="3"/><path d="M20 17V5l2 1"/></svg>Tes playlists<button class="more" id="plMore">Voir tout ›</button></div>
+      <div class="rail" id="plRail"></div>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Genres</div>
       <div class="rail"><div class="gm" aria-disabled="true"><span class="art word">Pop</span><span class="tx"><b>Pop</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rock</span><span class="tx"><b>Rock</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Métal</span><span class="tx"><b>Métal</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rap FR</span><span class="tx"><b>Rap FR</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rap US</span><span class="tx"><b>Rap US</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Électro</span><span class="tx"><b>Électro</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Variété française</span><span class="tx"><b>Variété française</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Jazz</span><span class="tx"><b>Jazz</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Classique</span><span class="tx"><b>Classique</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Films &amp; séries</span><span class="tx"><b>Films &amp; séries</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Dessins animés</span><span class="tx"><b>Dessins animés</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Noël</span><span class="tx"><b>Noël</b><small>Quiz de 10 morceaux</small></span></div></div>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Époques</div>
@@ -1120,8 +1134,9 @@ const clientId = () => (LS.get('bt_client_id') || DEFAULT_CLIENT_ID).trim();
 const setView = v => {
   document.body.dataset.view = v; updateScore();
   // onglet allumé (les playlists, l'accueil d'une playlist et le jeu relèvent de « Jouer »)
-  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (v === 'game' || v === 'picker' ? 'modes' : v)));
-  if (v === 'modes') renderModes(); else if (v === 'ranking') renderRanking(); else if (v === 'account') renderAccount();
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (v === 'game' ? 'modes' : v === 'picker' ? 'themes' : v)));
+  if (v === 'modes') renderModes(); else if (v === 'themes') renderThemePls(); else if (v === 'ranking') renderRanking(); else if (v === 'account') renderAccount();
+  renderFlow();
 };
 // l'appli a la même mise en page partout : ordinateur = version mobile (le vrai appareil, MOBILE, garde ses réglages)
 // affichage mobile partout, sauf si on a basculé en affichage ordinateur (et que la fenêtre est assez large)
@@ -1250,7 +1265,7 @@ function renderPlaylists(){
     const sub = document.createElement('small'); sub.textContent = (total != null ? total + ' titres · ' : '') + (p.owner?.display_name || '');
     if (p.src === 'deezer') { const dz = document.createElement('span'); dz.className = 'dz'; dz.textContent = 'Deezer · '; sub.prepend(dz); }
     b.append(img, name, sub);
-    b.onclick = () => choosePlaylist(p);
+    b.onclick = () => pickTheme(p);
     grid.append(b);
   }
   $('#plEmpty').hidden = list.length > 0;
@@ -4013,11 +4028,52 @@ $('#gBack').onclick = () => $('#mQuit').onclick();
 document.addEventListener('click', ev => { if (!$('#menu').hidden && !ev.target.closest('#menu')) menuClose(); });
 $('#mPlaylist').onclick = () => { menuClose(); if (current) musicPause(); showPicker(); };
 $('#mSettings').onclick = () => { menuClose(); openSettings(); };
-// onglets du bas
-document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => {
-  setView(b.dataset.tab);
-});
-$('#modeSolo').onclick = () => showPicker();
+// onglets du bas (un onglet touché repart de zéro : l'étape en cours est oubliée)
+document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => { flow.mode = flow.theme = null; setView(b.dataset.tab); });
+/* Deux chemins pour lancer une partie : un mode puis une thématique, ou une thématique puis un mode.
+   Seuls le mode « Classique » et les thématiques « Tes playlists » existent pour l'instant. */
+const flow = { mode: null, theme: null };
+const MODE_NAMES = { classic: 'Classique' };
+function pickMode(m){
+  if (flow.theme) { const p = flow.theme; flow.mode = flow.theme = null; choosePlaylist(p); return; }
+  flow.mode = m; setView('themes'); $('#vThemes').scrollIntoView?.({ block: 'start' }); $('main').scrollTop = 0;
+}
+function pickTheme(p){
+  if (flow.mode) { flow.mode = flow.theme = null; choosePlaylist(p); return; }
+  flow.theme = p; setView('modes'); $('main').scrollTop = 0;
+}
+function renderFlow(){
+  const txt = flow.mode ? '<b>' + MODE_NAMES[flow.mode] + '</b> <small>· choisis ta thématique</small>'
+            : flow.theme ? '<b></b> <small>· choisis ton mode</small>' : '';
+  document.querySelectorAll('.flowbar').forEach(f => {
+    f.hidden = !txt; if (!txt) return;
+    f.querySelector('.ftx').innerHTML = txt;
+    if (flow.theme) f.querySelector('.ftx b').textContent = flow.theme.name || 'Playlist';
+  });
+}
+document.querySelectorAll('.flowbar .fx').forEach(x => x.onclick = () => { flow.mode = flow.theme = null; renderFlow(); });
+$('#modeSolo').onclick = () => pickMode('classic');
+$('#plMore').onclick = () => showPicker();
+const plCover = p => p.images?.[0]?.url || p.picture_medium || p.image || '';
+function renderThemePls(){ // « Tes playlists » : une thématique comme les autres (la seule réelle pour l'instant)
+  const rail = $('#plRail'); rail.innerHTML = '';
+  $('#plSec').hidden = rail.hidden = !playlists.length; if (!playlists.length) return;
+  const last = lastPlaylist();
+  const list = [...(last ? [last] : []), ...playlists.filter(p => p !== last)].slice(0, 12);
+  for (const p of list) {
+    const b = document.createElement('button'); b.className = 'gm';
+    const art = document.createElement('span'); art.className = 'art pic';
+    const url = plCover(p); if (url) { const im = document.createElement('img'); im.src = url; im.alt = ''; im.loading = 'lazy'; art.append(im); }
+    const tx = document.createElement('span'); tx.className = 'tx';
+    const nb = document.createElement('b'); nb.textContent = p.name || 'Playlist';
+    const total = p.tracks?.total ?? p.items?.total ?? p.nb_tracks;
+    const sm = document.createElement('small'); sm.textContent = (p.src === 'deezer' ? 'Deezer' : 'Spotify') + (total != null ? ' · ' + total + ' titres' : '');
+    tx.append(nb, sm); b.append(art, tx); b.onclick = () => pickTheme(p); rail.append(b);
+  }
+  const all = document.createElement('button'); all.className = 'gm all';
+  all.innerHTML = '<span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span class="tx"><b>Toutes tes playlists</b><small>Chercher, ajouter une playlist Deezer</small></span>';
+  all.onclick = () => showPicker(); rail.append(all);
+}
 function lastPlaylist(){ const id = LS.get('bt_playlist'); return id ? playlists.find(x => x.id === id) : null; }
 function renderModes(){ // « Reprendre » : la dernière playlist jouée, en un geste
   const p = lastPlaylist(), r = $('#modeResume'); r.hidden = !p; if (!p) return;
