@@ -33,7 +33,7 @@
   }
   *{box-sizing:border-box}
   /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
-  .paper, .brand, .swprev, .cd b, .card h1, .picker h2, .endbox h2{font-size-adjust:none}
+  .paper, .brand, .swprev, .card h1, .picker h2, .endbox h2{font-size-adjust:none}
   .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
   .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
   .paper s{text-decoration-thickness:2px}
@@ -202,7 +202,7 @@
   .cd circle{fill:none;stroke-width:3.5} /* anneau fin */
   .cd .cd-bg{stroke:var(--track)}
   .cd .cd-fg{stroke:var(--text);stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .26s linear}
-  .cd b{font:var(--brand-weight,400) calc(var(--cd) * .52)/1 var(--hand);font-variant-numeric:tabular-nums} /* même police que le logo */
+  .cd b{font:700 calc(var(--cd) * .4)/1 var(--tfont);font-variant-numeric:tabular-nums} /* police du texte */
   .cd.low .cd-fg{stroke:var(--danger)} .cd.low b{color:var(--danger)} /* 5 dernières secondes */
   body.d-ask .cover, body.d-ask .meta > .label, body.d-ask .meta > .vrow{display:none}
   body.d-ask .meta{flex:1 1 100%;min-width:0}
