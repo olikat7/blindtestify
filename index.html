@@ -6,7 +6,7 @@
 <title>Shut up &amp; guess!</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat&family=Gudea:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Devonshire&family=Caveat&family=Gudea:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
 <link rel="apple-touch-icon" href="apple-touch-icon.png"><!-- icône d'écran d'accueil (iPhone) : le même logo en PNG -->
 <style>
@@ -27,7 +27,7 @@
     --track:color-mix(in srgb, var(--text) 16%, transparent);
     --hover:color-mix(in srgb, var(--text) 7%, transparent);
     --play-bg:var(--accent); --play-fg:var(--on-accent); /* tous les boutons de la même couleur */
-    --hand:var(--brand-font,'Caveat',cursive);
+    --hand:var(--brand-font,'Devonshire',cursive);
     --tfont:var(--text-font,'Gudea',sans-serif); /* police du texte (Gudea par défaut) */
     --shadow:rgba(0,0,0,.18);
     --radius:10px;
@@ -53,8 +53,8 @@
 
   /* ---------- header ---------- */
   header{display:flex;align-items:center;gap:12px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--bg);position:relative;z-index:1} /* opaque : les notes du fond n'apparaissent pas dans la barre du haut */
-  /* police du titre par défaut : Caveat, taille × 0,85 */
-  .brand{font-family:var(--brand-font,'Caveat',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
+  /* police du titre par défaut : Devonshire, taille × 0,85 */
+  .brand{font-family:var(--brand-font,'Devonshire',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
   .brand svg{border-radius:25%}
   /* logo aux couleurs du thème : carré couleur des boutons, triangle lecture, « ? » découpé */
@@ -537,6 +537,7 @@
   /* classement (fictif pour l'instant) */
   .seg{display:flex;gap:6px;margin:0 0 14px} .seg span{padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--muted)}
   .seg span.on{background:var(--text);color:var(--bg);border-color:transparent}
+  .plrank.rankpage{margin:0;width:auto;padding-top:8px}
   .rank{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
   .rank li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)} .rank li:first-child{border-top:0}
   .rank .pos{width:26px;text-align:center;font-weight:800;color:var(--muted)} .rank li:nth-child(-n+3) .pos{color:var(--text)}
@@ -580,7 +581,7 @@
   .swsize input{flex:1;accent-color:var(--accent)}
   .swsec span{text-transform:none;letter-spacing:0}
   /* aperçu du titre : mêmes réglages que l'en-tête (police, graisse, taille) */
-  .swprev{font-family:var(--brand-font,'Caveat',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,.85));
+  .swprev{font-family:var(--brand-font,'Devonshire',cursive);font-weight:var(--brand-weight,400);font-size:calc(34px * var(--brand-scale,.85));
           line-height:1.15;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--bg);margin-bottom:8px;
           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .swfontrow{display:flex;gap:6px;margin-bottom:10px}
@@ -728,9 +729,8 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <!-- Onglet « Classement » : fictif pour l'instant (aperçu) -->
   <section class="view" id="vRanking">
     <div class="tabpage">
-      <h2>Classement</h2>
       <div class="seg"><span class="on">Cette semaine</span><span>Amis</span><span>Toujours</span></div>
-      <ol class="rank" id="rankList"></ol>
+      <div class="plrank rankpage" id="rankList"></div>
     </div>
   </section>
 
@@ -1934,9 +1934,8 @@ function updateScore(){
   const box = $('#scoreBox');
   box.hidden = !tracks.length || document.body.dataset.view !== 'game';
   const pts = history_.reduce((s, e) => s + entryPoints(e), 0);
-  if (settings.unlimited) { // partie sans limite : nombre de morceaux joués, et pourcentage de réussite
-    const st = gameStats();
-    $('#scoreVal').textContent = st.max ? st.pct + ' %' : '—';
+  if (settings.unlimited) { // partie sans limite : nombre de morceaux joués, et points (jamais de pourcentage)
+    $('#scoreVal').textContent = pts;
     $('#roundVal').textContent = Math.max(0, hIdx + 1);
   } else {
     $('#scoreVal').textContent = pts;
@@ -1950,7 +1949,7 @@ function updateScore(){
   mc.setAttribute('aria-valuemax', tot || 0); mc.setAttribute('aria-valuenow', on ? num : 0);
   const ms = $('#mScore'); ms.hidden = !on;
   $('#mScorePct').textContent = pts; // en points : un point par élément trouvé (titre, artiste…)
-  ms.title = 'Score : ' + pts + ' point' + (pts > 1 ? 's' : '') + (st2.max ? ' (' + st2.pct + ' % de réussite)' : '');
+  ms.title = 'Score : ' + pts + ' point' + (pts > 1 ? 's' : '');
   $('#mCtl').hidden = !on; $('#mPrev').disabled = hIdx <= 0;
   statsSave();
 }
@@ -2007,28 +2006,34 @@ function statsSave(){
     edges();
   });
 })();
+// Liste de classement (accueil d'une playlist, onglet Classement) : les trois premiers en or, argent, bronze ;
+// scores toujours en points ; si tu es plus loin que les `show` premiers, ta ligne est ajoutée à la fin.
+function rankListHtml(rows, show){
+  rows = [...rows].sort((a, b) => b.v - a.v);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ini = n => esc((n[0] || '?').toUpperCase());
+  const pts = v => v.toLocaleString('fr-FR') + ' pt' + (v > 1 ? 's' : '');
+  const li = (r, i) => { const cl = [i < 3 ? 'g' + (i + 1) : '', r.me ? 'me' : ''].join(' ').trim();
+    return '<li' + (cl ? ' class="' + cl + '"' : '') + '><span class="pos" data-r="' + (i + 1) + '">#' + (i + 1) + '</span><span class="av">' + ini(r.n) + '</span><span class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</span><span class="sc">' + pts(r.v) + '</span></li>'; };
+  let html = '<ol>' + rows.slice(0, show).map(li).join('');
+  const myPos = rows.findIndex(r => r.me);
+  if (myPos >= show) html += li(rows[myPos], myPos);
+  return html + '</ol>';
+}
 function renderPlRank(){
   const box = $('#plRank'); if (!box) return;
   const name = playlist?.name || ''; box.hidden = !name; if (!name) return;
   let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
   const pool = ['Jade', 'Tom', 'Samia', 'Inès', 'Lucas', 'Hugo', 'Nora', 'Yanis', 'Clara', 'Malik', 'Léa', 'Victor', 'Zoé', 'Sacha', 'Anouk', 'Élias'];
-  const fake = []; let top = 88 + Math.floor(rnd() * 12);
-  while (fake.length < 7) { const n = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; fake.push({ n, v: top }); top -= 2 + Math.floor(rnd() * 8); }
+  // joueurs fictifs, à l'échelle d'une série de 20 titres (titre + artiste = 2 points par titre, 40 au plus)
+  const fake = []; let top = 34 + Math.floor(rnd() * 7);
+  while (fake.length < 7) { const n = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; fake.push({ n, v: top }); top -= 1 + Math.floor(rnd() * 4); }
   const mine = statsLoad().filter(x => x.pl === name);
-  const best = mine.length ? Math.max(...mine.map(x => x.pct)) : null;
+  const best = mine.length ? Math.max(...mine.map(x => x.pts || 0)) : null;
   const myName = (me && (me.display_name || me.id)) || 'Toi';
   const rows = [...fake]; if (best != null) rows.push({ n: myName, v: best, me: true });
-  rows.sort((a, b) => b.v - a.v);
-  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  const ini = n => esc((n[0] || '?').toUpperCase());
-  let html = '<h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Classement</h3><ol>';
-  // une simple liste : les trois premiers en or, argent, bronze
-  rows.slice(0, 6).forEach((r, i) => { const cl = [i < 3 ? 'g' + (i + 1) : '', r.me ? 'me' : ''].join(' ').trim();
-    html += '<li' + (cl ? ' class="' + cl + '"' : '') + '><span class="pos" data-r="' + (i + 1) + '">#' + (i + 1) + '</span><span class="av">' + ini(r.n) + '</span><span class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</span><span class="sc">' + r.v + ' %</span></li>'; });
-  const myPos = rows.findIndex(r => r.me);
-  if (myPos >= 6) html += '<li class="me"><span class="pos">#' + (myPos + 1) + '</span><span class="av">' + ini(myName) + '</span><span class="nm">' + esc(myName) + ' (toi)</span><span class="sc">' + best + ' %</span></li>';
-  html += '</ol>';
+  let html = '<h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Classement</h3>' + rankListHtml(rows, 6);
   if (best == null) html += '<p class="none">Tu n\'as pas encore joué sur cette playlist.</p>';
   box.innerHTML = html;
 }
@@ -2037,23 +2042,25 @@ function renderStats(){
   const list = statsLoad();
   box.hidden = !list.length; if (!list.length) return;
   const last = list.slice(-24);
-  const avg = Math.round(last.reduce((s, x) => s + x.pct, 0) / last.length);
+  const avg = Math.round(last.reduce((s, x) => s + (x.pts || 0), 0) / last.length);
+  const top = Math.max(1, ...last.map(x => x.pts || 0)); // barres : à l'échelle de la meilleure partie
+  const ptsT = n => n + ' pt' + (n > 1 ? 's' : '');
   const fmtD = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   box.innerHTML = '';
   const h = document.createElement('h3'); h.textContent = 'Tes dernières parties'; box.append(h);
   const bars = document.createElement('div'); bars.className = 'bars';
   for (const x of last) {
-    const b = document.createElement('i'); b.style.height = Math.max(4, x.pct) + '%';
-    b.title = fmtD(x.date) + ' · ' + x.pl + ' · ' + x.n + ' morceaux · ' + x.pct + ' %'; bars.append(b);
+    const b = document.createElement('i'); b.style.height = Math.max(4, Math.round((x.pts || 0) / top * 100)) + '%';
+    b.title = fmtD(x.date) + ' · ' + x.pl + ' · ' + x.n + ' morceaux · ' + ptsT(x.pts || 0); bars.append(b);
   }
   box.append(bars);
   const sum = document.createElement('p'); sum.className = 'avg';
-  sum.textContent = 'Moyenne : ' + avg + ' % (' + last.length + ' dernière' + (last.length > 1 ? 's' : '') + ' partie' + (last.length > 1 ? 's' : '') + ')';
+  sum.textContent = 'Moyenne : ' + ptsT(avg) + ' (' + last.length + ' dernière' + (last.length > 1 ? 's' : '') + ' partie' + (last.length > 1 ? 's' : '') + ')';
   box.append(sum);
   const ul = document.createElement('ul');
   for (const x of list.slice(-5).reverse()) {
     const li = document.createElement('li');
-    const b = document.createElement('b'); b.textContent = x.pct + ' %';
+    const b = document.createElement('b'); b.textContent = ptsT(x.pts || 0);
     li.append(b, document.createTextNode(' · ' + fmtD(x.date) + ' · ' + (x.pl || 'Playlist') + ' · ' + x.n + ' morceau' + (x.n > 1 ? 'x' : '')));
     ul.append(li);
   }
@@ -2077,7 +2084,7 @@ function showEnd(){
   const total = history_.reduce((s, e) => s + entryPoints(e), 0);
   say([{ text: `Partie terminée ! Ton score : ${total} sur ${totalMax(history_)}.`, lang: 'fr-FR' }]);
   $('#endScore').textContent = total;
-  $('#endMax').textContent = '/ ' + totalMax(history_) + (totalMax(history_) ? ' (' + Math.round(total / totalMax(history_) * 100) + ' %)' : '');
+  $('#endMax').textContent = '/ ' + totalMax(history_);
   const ol = $('#endList'); ol.innerHTML = '';
   for (const e of history_) {
     const li = document.createElement('li');
@@ -4130,12 +4137,11 @@ function renderModes(){ // « Reprendre » : la dernière playlist jouée, en un
 $('#modeResume').onclick = () => { const p = lastPlaylist(); if (p) choosePlaylist(p); };
 // classement fictif : des joueurs inventés, et toi au milieu
 function renderRanking(){
-  const fake = [['Jade', 48210, 212], ['Tom', 47950, 205], ['Samia', 47600, 198], ['Inès', 47320, 190], ['Lucas', 46880, 186],
-                ['Hugo', 45120, 171], ['Nora', 44770, 166], ['Yanis', 43010, 158], ['Clara', 41890, 149]];
+  const fake = [['Jade', 48210], ['Tom', 47950], ['Samia', 47600], ['Inès', 47320], ['Lucas', 46880],
+                ['Hugo', 45120], ['Nora', 44770], ['Yanis', 43010], ['Clara', 41890]];
   const myName = (me && (me.display_name || me.id)) || 'Toi';
-  const rows = [...fake.slice(0, 6), [myName + ' (toi)', 45500, 174, true], ...fake.slice(6)].sort((a, b) => b[1] - a[1]);
-  $('#rankList').innerHTML = rows.map((r, i) => '<li' + (r[3] ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span class="av">' + r[0][0].toUpperCase()
-    + '</span><span class="nm">' + r[0].replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') + '<small>' + r[2] + ' parties</small></span><span class="pts">' + r[1].toLocaleString('fr-FR') + '</span></li>').join('');
+  const rows = [...fake.map(([n, v]) => ({ n, v })), { n: myName, v: 45500, me: true }];
+  $('#rankList').innerHTML = rankListHtml(rows, 10);
 }
 function renderAccount(){
   const name = (me && (me.display_name || me.id)) || 'Non connecté';
@@ -4377,7 +4383,7 @@ const gfOpts = cats => cats.map(c => GF_LIST.find(([g]) => g === c)).flatMap(([c
 // deux choix : le titre (polices manuscrites, thème « feuille et crayon ») et le texte de l'appli (toutes les autres)
 const SW_PICKERS = [
   { id: 'swFont', prev: 'swFPrev', next: 'swFNext', count: 'swFontCount', ls: 'bt_font', vFont: '--brand-font', vWeight: '--brand-weight',
-    fallback: 'cursive', def: 'Caveat', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
+    fallback: 'cursive', def: 'Devonshire', what: 'polices manuscrites', opts: gfOpts(['Manuscrites']) },
   { id: 'swTFont', prev: 'swTFPrev', next: 'swTFNext', count: 'swTFontCount', ls: 'bt_font_text', vFont: '--text-font', bold: true,
     fallback: 'sans-serif', def: 'Gudea', what: 'polices', opts: [{ cat: 'Par défaut', name: '=titre', spec: '', label: 'Même police que le titre', local: 'var(--hand)' }, { cat: 'Par défaut', name: 'system-ui', spec: '', label: 'Police du système', local: 'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif' }, ...['Convergence', 'Glory', 'Gudea', 'Livvic', 'Orienta', 'Puritan', 'Rambla', 'RocknRoll One', 'Ropa Sans', 'Ruluko', 'Sansita', 'Sunflower|wght@500;700']
       .map(x => { const [name, spec = ''] = x.split('|'); return { cat: 'Sélection', name, spec }; })] }, // ta sélection de polices pour le texte
