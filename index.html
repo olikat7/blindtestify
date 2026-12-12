@@ -489,6 +489,8 @@
   .tabbar button:active{background:var(--hover)}
   /* pages des onglets */
   .tabpage{padding:20px 16px 28px}
+  /* Jouer et Thèmes n'ont plus de grand titre : la première rubrique colle au haut de la page */
+  .tabpage > .flowbar[hidden] + .sec, .tabpage > .flowbar[hidden] + .resume[hidden] + .sec{margin-top:0}
   .tabpage h2{margin:0 0 4px;font:var(--brand-weight,400) 38px/1.1 var(--hand);font-size-adjust:none}
   .tabpage .sub{color:var(--muted);margin:0 0 18px}
   .tabpage h3{margin:26px 0 10px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
@@ -558,6 +560,10 @@
   .laybtn svg{width:22px;height:22px}
   .swpanel{position:fixed;z-index:71;left:10px;right:10px;bottom:10px;max-height:52vh;max-height:52dvh;overflow:auto;padding:12px 14px 14px;
            background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px var(--shadow)}
+  /* mode ordinateur : le nuancier redevient un panneau à droite (et non une feuille sur toute la largeur) */
+  @media (min-width:761px){html.desk .swpanel{left:auto;right:16px;top:76px;bottom:auto;width:360px;max-height:calc(100vh - 100px)}}
+  /* affichage mobile sur un grand écran : le nuancier reste dans la colonne de 440 px */
+  @media (min-width:600px){html:not(.desk) .swpanel{left:50%;right:auto;width:420px;transform:translateX(-50%)}}
   .swhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .swhead b{font-size:16px}
   .swhead button{border:none;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
@@ -692,7 +698,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <section class="view" id="vModes">
     <div class="tabpage">
       <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
-      <h2>Jouer</h2>
       <button class="resume" id="modeResume" hidden><img id="modeResumeImg" alt=""><span style="min-width:0"><small>Reprendre</small><b id="modeResumeName"></b></span></button>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>Solo</div>
       <div class="rail">
@@ -709,7 +714,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <section class="view" id="vThemes">
     <div class="tabpage">
       <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
-      <h2>Thèmes</h2>
       <div class="sec" id="plSec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h12M3 11h12M3 16h8"/><circle cx="17" cy="17" r="3"/><path d="M20 17V5l2 1"/></svg>Tes playlists<button class="more" id="plMore">Voir tout ›</button></div>
       <div class="rail" id="plRail"></div>
       <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Genres</div>
