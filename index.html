@@ -271,6 +271,28 @@
   .hint{color:var(--muted);font-size:13px;margin-top:22px}
   .row{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
   .welcome{text-align:center;color:var(--muted);isolation:isolate} /* isolation : le cercle du bouton de départ reste visible */
+  /* classement d'une playlist (accueil) */
+  .stage > .welcome{width:min(420px,100%)} /* l'accueil prend la largeur de la colonne (pour le classement) */
+  .plrank{margin:26px auto 0;width:min(420px,100%);box-sizing:border-box;padding:16px 14px 8px;border:1px solid var(--line);border-radius:18px;background:var(--panel);text-align:left;color:var(--text)}
+  .plrank h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:18px}
+  .plrank h3 svg{width:20px;height:20px;color:var(--accent-text)}
+  .podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;text-align:center;margin-top:8px}
+  .podium .who{display:flex;flex-direction:column;align-items:center;min-width:0}
+  .podium .av{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;background:var(--mute);color:var(--text)}
+  .podium .p1 .av{width:56px;height:56px;font-size:23px}
+  .podium .av i{position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);width:20px;height:20px;border-radius:50%;font:800 11px/20px var(--tfont);font-style:normal;color:#fff;background:#9aa1a9}
+  .podium .p1 .av i{background:#d4a017} .podium .p3 .av i{background:#b4652f}
+  .podium .crown{font-size:20px;line-height:1;margin-bottom:2px}
+  .podium .nm{margin-top:10px;font-weight:700;font-size:13.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .podium .sc{font-weight:800;font-size:13.5px;color:var(--accent-text)}
+  .podium .step{width:100%;margin-top:6px;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--panel2)}
+  .podium .p1 .step{height:46px;background:color-mix(in srgb, #d4a017 22%, var(--panel))} .podium .p2 .step{height:30px} .podium .p3 .step{height:20px;background:color-mix(in srgb, #b4652f 16%, var(--panel))}
+  .plrank ol{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .plrank li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid var(--line);font-size:14.5px} .plrank li:first-child{border-top:0}
+  .plrank li .pos{width:26px;color:var(--muted);font-weight:700} .plrank li .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--mute);flex:none}
+  .plrank li .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .plrank li .sc{font-weight:800;color:var(--accent-text)}
+  .plrank li.me{background:color-mix(in srgb, var(--accent) 9%, transparent);border-radius:10px}
+  .plrank .none{color:var(--muted);font-size:13.5px;margin:8px 2px 4px}
   .stats{margin:30px auto 0;width:min(420px,100%);text-align:left;font-size:13px}
   .stats h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:600;text-align:center}
   .stats .bars{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:70px;padding:0 2px;border-bottom:1px solid var(--line)}
@@ -723,6 +745,8 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
         </button>
         <p class="startmsg" id="startMsg"></p>
         <div class="stats" id="statsBox" hidden></div>
+        <!-- classement de cette playlist : podium + suite (joueurs fictifs pour l'instant ; ta meilleure partie est réelle) -->
+        <div class="plrank" id="plRank" hidden></div>
         <p class="whstat" hidden></p>
       </div>
 
@@ -1856,7 +1880,7 @@ function resetGame(){
   deck = makeDeck(); deckPos = 0;
   history_ = []; hIdx = -1; current = null;
   game = { id: Date.now(), date: Date.now(), pl: playlist?.name || '' };
-  renderStats();
+  renderStats(); renderPlRank();
   $('#welcome').hidden = false; $('#cover').hidden = true; $('#meta').hidden = true; $('#endBox').hidden = true;
   $('#welcomeSub').textContent = tracks.length + ' morceaux jouables · ' + gameLenText();
   $('#nowCount').textContent = tracks.length + ' morceaux';
@@ -1918,6 +1942,33 @@ function statsSave(){
   list.push({ id: game.id, date: game.date, pl: game.pl, n: st.n, pts: st.pts, max: st.max, pct: st.pct });
   while (list.length > 300) list.shift();
   LS.set('bt_stats', JSON.stringify(list));
+}
+// classement d'une playlist : joueurs fictifs (toujours les mêmes pour une playlist donnée) + ta meilleure partie réelle
+function renderPlRank(){
+  const box = $('#plRank'); if (!box) return;
+  const name = playlist?.name || ''; box.hidden = !name; if (!name) return;
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
+  const pool = ['Jade', 'Tom', 'Samia', 'Inès', 'Lucas', 'Hugo', 'Nora', 'Yanis', 'Clara', 'Malik', 'Léa', 'Victor', 'Zoé', 'Sacha', 'Anouk', 'Élias'];
+  const fake = []; let top = 88 + Math.floor(rnd() * 12);
+  while (fake.length < 7) { const n = pool.splice(Math.floor(rnd() * pool.length), 1)[0]; fake.push({ n, v: top }); top -= 2 + Math.floor(rnd() * 8); }
+  const mine = statsLoad().filter(x => x.pl === name);
+  const best = mine.length ? Math.max(...mine.map(x => x.pct)) : null;
+  const myName = (me && (me.display_name || me.id)) || 'Toi';
+  const rows = [...fake]; if (best != null) rows.push({ n: myName, v: best, me: true });
+  rows.sort((a, b) => b.v - a.v);
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ini = n => esc((n[0] || '?').toUpperCase());
+  const who = (r, k) => '<div class="who p' + k + '">' + (k === 1 ? '<div class="crown">👑</div>' : '') + '<div class="av">' + ini(r.n) + '<i>' + k + '</i></div>'
+    + '<div class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</div><div class="sc">' + r.v + ' %</div><div class="step"></div></div>';
+  let html = '<h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Classement</h3>';
+  html += '<div class="podium">' + who(rows[1], 2) + who(rows[0], 1) + who(rows[2], 3) + '</div><ol>';
+  rows.slice(3, 6).forEach((r, i) => { html += '<li' + (r.me ? ' class="me"' : '') + '><span class="pos">#' + (i + 4) + '</span><span class="av">' + ini(r.n) + '</span><span class="nm">' + esc(r.n) + (r.me ? ' (toi)' : '') + '</span><span class="sc">' + r.v + ' %</span></li>'; });
+  const myPos = rows.findIndex(r => r.me);
+  if (myPos >= 6) html += '<li class="me"><span class="pos">#' + (myPos + 1) + '</span><span class="av">' + ini(myName) + '</span><span class="nm">' + esc(myName) + ' (toi)</span><span class="sc">' + best + ' %</span></li>';
+  html += '</ol>';
+  if (best == null) html += '<p class="none">Tu n\'as pas encore joué sur cette playlist.</p>';
+  box.innerHTML = html;
 }
 function renderStats(){
   const box = $('#statsBox'); if (!box) return;
