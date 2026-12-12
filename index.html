@@ -40,8 +40,8 @@
   body{container-type:inline-size}
   /* ordinateur : l'appli au centre, dans une colonne de la largeur d'un téléphone (même rendu que sur mobile) */
   @media (min-width:600px){
-    html{background:color-mix(in srgb, var(--bg) 90%, #000)}
-    body{max-width:440px;margin:0 auto;box-shadow:0 0 0 1px var(--line),0 14px 60px rgba(0,0,0,.14)}
+    html:not(.desk){background:color-mix(in srgb, var(--bg) 90%, #000)}
+    html:not(.desk) body{max-width:440px;margin:0 auto;box-shadow:0 0 0 1px var(--line),0 14px 60px rgba(0,0,0,.14)}
   }
   body{background:var(--bg);color:var(--text);font:15px/1.45 var(--tfont);font-size-adjust:ex-height .5;
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
@@ -331,7 +331,9 @@
   .toast.show{display:block}
   .toast.err{border-color:color-mix(in srgb, var(--danger) 45%, var(--bg));background:color-mix(in srgb, var(--danger) 10%, var(--bg))}
 
-  /* l'appli : la mise en page « téléphone » partout (sur ordinateur aussi, dans une colonne de la largeur d'un téléphone) */
+</style>
+<!-- mise en page « téléphone » : partout en affichage mobile ; en affichage ordinateur, seulement sur écran étroit (bascule 📱/🖥) -->
+<style id="mcss">
   @media all{
     footer{grid-template-columns:1fr;}
     .now,.vol{display:none}
@@ -452,7 +454,8 @@
     body[data-view="game"] .brand span, body[data-view="picker"] .brand span{display:none}
     .score span:first-child{font-size:0} .score span:first-child b{font-size:13px} /* « 3/20 » sans le mot « Morceau » */
   }
-
+</style>
+<style>
   /* ---------- onglets du bas (comme une appli) ---------- */
   .tabbar{display:none;justify-content:space-around;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   body[data-view="modes"] .tabbar, body[data-view="picker"] .tabbar, body[data-view="themes"] .tabbar, body[data-view="ranking"] .tabbar, body[data-view="account"] .tabbar,
@@ -509,6 +512,8 @@
   /* ---------- nuancier TEMPORAIRE (essai de couleurs en direct) ---------- */
   .swbtn{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:70;width:42px;height:42px;border-radius:50%;padding:0;
          border:1px solid var(--line);background:var(--panel);box-shadow:0 4px 14px var(--shadow);font-size:20px;display:grid;place-items:center}
+  .laybtn{top:calc(env(safe-area-inset-top) + 114px)}
+  .laybtn svg{width:22px;height:22px}
   .swpanel{position:fixed;z-index:71;left:10px;right:10px;bottom:10px;max-height:52vh;max-height:52dvh;overflow:auto;padding:12px 14px 14px;
            background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px var(--shadow)}
   .swhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
@@ -943,6 +948,14 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
 
 <!-- nuancier TEMPORAIRE : essayer des couleurs en direct (à retirer une fois le thème choisi) -->
 <button class="swbtn" id="swBtn" title="Nuancier (temporaire)" aria-label="Ouvrir le nuancier">🎨</button>
+<button class="swbtn laybtn" id="layBtn" title="Basculer l'affichage mobile / ordinateur" aria-label="Basculer l'affichage mobile / ordinateur"></button>
+<script>
+// affichage choisi (ordinateur seulement ; un vrai téléphone reste en mobile) : appliqué avant le premier rendu
+(function(){ const phone = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let desk = false; try { desk = !phone && localStorage.getItem('bt_layout') === 'desk'; } catch {}
+  document.documentElement.classList.toggle('desk', desk); document.getElementById('mcss').media = desk ? '(max-width:760px)' : 'all';
+  if (phone) document.getElementById('layBtn').hidden = true; })();
+</script>
 <div class="swpanel" id="swPanel" hidden>
   <div class="swhead"><b>Nuancier</b><button id="swClose" aria-label="Fermer le nuancier">✕</button></div>
   <p class="swnote">Temporaire : choisis une palette, ou règle le fond, le texte et les boutons ; la page suit tout de suite. Le choix reste en mémoire sur cet appareil.</p>
@@ -1091,7 +1104,13 @@ const setView = v => {
   if (v === 'modes') renderModes(); else if (v === 'ranking') renderRanking(); else if (v === 'account') renderAccount();
 };
 // l'appli a la même mise en page partout : ordinateur = version mobile (le vrai appareil, MOBILE, garde ses réglages)
-const APP = true;
+// affichage mobile partout, sauf si on a basculé en affichage ordinateur (et que la fenêtre est assez large)
+const APP = () => MOBILE || !document.documentElement.classList.contains('desk') || innerWidth <= 760;
+const LAY_ICONS = { // l'icône montre l'affichage vers lequel on bascule
+  desk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  mob: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>' };
+function layIcon(){ const desk = document.documentElement.classList.contains('desk');
+  $('#layBtn').innerHTML = desk ? LAY_ICONS.mob : LAY_ICONS.desk; $('#layBtn').title = desk ? 'Voir l\'affichage mobile' : 'Voir l\'affichage ordinateur'; }
 
 /* ===================== Authentification (PKCE) ===================== */
 function b64url(buf){
@@ -2070,13 +2089,13 @@ function renderTrack(){
 const FIELDS = { cover: '#cover', title: '#fTitle', artist: '#fArtist', album: '#fAlbum', year: '#fYear' };
 // Téléphone : pendant le morceau, seulement le grand micro ; une fois la réponse dévoilée, seulement les infos
 function gameLayout(){
-  const on = APP && !!current && $('#endBox').hidden;
+  const on = APP() && !!current && $('#endBox').hidden;
   const shown = on && (current.answered || allRevealed());
   document.body.classList.toggle('m-ask', on && !shown);
   $('#gTitle').textContent = playlist?.name || '';
   document.body.classList.toggle('m-show', shown);
   // ordinateur, morceau à deviner : ni pochette ni infos floutées, seulement le décompte (très grand) et le champ
-  document.body.classList.toggle('d-ask', !APP && !!current && $('#endBox').hidden && !current.answered && !allRevealed());
+  document.body.classList.toggle('d-ask', !APP() && !!current && $('#endBox').hidden && !current.answered && !allRevealed());
 }
 function applyMask(){
   gameLayout();
@@ -2419,7 +2438,7 @@ let autoNextTimer = null;
 async function afterRound(e, why){
   // téléphone : verdict = la musique s'arrête, et ne repart qu'avec le morceau suivant
   // (cette pause-là n'est pas la tienne : l'enchaînement automatique a lieu quand même)
-  const holdOn = APP && e === current && !!player && !userPaused;
+  const holdOn = APP() && e === current && !!player && !userPaused;
   if (holdOn && !isPaused()) { voicePaused = false; player.pause(); }
   const p = entryPoints(e), max = maxPoints(e), found = foundKeys(e, e.points);
   const head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
@@ -2443,7 +2462,7 @@ async function afterRound(e, why){
     // iPhone avec les extraits : sans voix, la réponse reste aussi affichée 5 s ; avec la voix, 2 s après l'annonce
     const quiet = IOS && (player instanceof RemotePlayer || (player instanceof PreviewPlayer && !settings.voice));
     // téléphone avec les extraits : pas plus de 3 s sur l'écran de réponse (1 s après la voix)
-    const wait = APP && player instanceof PreviewPlayer ? (settings.voice ? 1000 : 3000)
+    const wait = APP() && player instanceof PreviewPlayer ? (settings.voice ? 1000 : 3000)
       : quiet ? 5000 : player instanceof RemotePlayer ? 400 : IOS ? 2000 : 1500;
     autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
@@ -2482,7 +2501,7 @@ function watchVoicePause(){
 // Téléphone : une fois la réponse donnée (ou dévoilée), la musique reste arrêtée jusqu'au morceau suivant
 // (seul le bouton lecture, ou « play », la relance). Sur ordinateur, rien ne change.
 // Et dès que tu as appuyé pour parler (même si rien n'est compris) : elle ne repart plus avant le morceau suivant.
-const roundHold = () => APP && !!current && (current.answered || allRevealed() || !!current.talked);
+const roundHold = () => APP() && !!current && (current.answered || allRevealed() || !!current.talked);
 function voiceResume(){
   if (!voicePaused) return;
   // une phrase comprise attend d'être traitée (ex. « stop ») : la musique ne repart pas avant
@@ -3856,7 +3875,7 @@ setInterval(() => {
 
 // Téléphone, écran de réponse du morceau en cours : la musique est arrêtée, mais la partie « joue » encore
 // (la voix donne la réponse, puis on enchaîne). Pause = tout se fige sur cet écran ; lecture = la partie reprend.
-const onAnswerScreen = () => APP && !!current && hIdx >= history_.length - 1 && (current.answered || allRevealed());
+const onAnswerScreen = () => APP() && !!current && hIdx >= history_.length - 1 && (current.answered || allRevealed());
 async function togglePlay(force){ // force : true = lecture, false = pause, rien = bascule
   initMediaKeys();
   if (!current) return next();
@@ -4255,6 +4274,13 @@ function swRenderFonts(){
   }
 }
 $('#swScale').oninput = ev => { swSet('--brand-scale', ev.target.value); swSave(); };
+layIcon();
+$('#layBtn').onclick = () => {
+  const desk = !document.documentElement.classList.contains('desk');
+  document.documentElement.classList.toggle('desk', desk); $('#mcss').media = desk ? '(max-width:760px)' : 'all';
+  LS.set('bt_layout', desk ? 'desk' : 'mob'); layIcon(); gameLayout();
+};
+addEventListener('resize', () => { if (document.documentElement.classList.contains('desk')) gameLayout(); });
 $('#swBtn').onclick = () => { const p = $('#swPanel'); p.hidden = !p.hidden; if (!p.hidden) { swRender(); swRenderPalettes(); swRenderFonts(); $('#swScale').value = swGet('--brand-scale') || 0.85; } };
 $('#swClose').onclick = () => { $('#swPanel').hidden = true; };
 $('#swReset').onclick = () => {
