@@ -457,6 +457,8 @@
 </style>
 <style>
   /* ---------- onglets du bas (comme une appli) ---------- */
+  /* plus de menu ☰ ni de roue dentée en haut : réglages et navigation passent par les onglets du bas (Compte) */
+  #menuBtn, #openSettings{display:none !important}
   .tabbar{display:none;justify-content:space-around;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
   body[data-view="modes"] .tabbar, body[data-view="picker"] .tabbar, body[data-view="themes"] .tabbar, body[data-view="ranking"] .tabbar, body[data-view="account"] .tabbar,
   body[data-view="game"]:not(.m-ask):not(.m-show) .tabbar{display:flex}
