@@ -303,6 +303,38 @@
   .stats li b{color:var(--text)}
   .wimg{width:min(220px,26vh);aspect-ratio:1;margin:0 auto 18px;border-radius:8px;background:var(--panel2) center/cover no-repeat;
         box-shadow:0 10px 32px var(--shadow)}
+  /* manière de répondre (écran de lancement) */
+  .amode{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;width:min(420px,100%);margin:14px auto 16px}
+  .amode button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
+  .amode svg{width:22px;height:22px;margin-bottom:2px} .amode b{font-size:13.5px;line-height:1.2} .amode small{font-size:11.5px;color:var(--muted)}
+  .amode button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:color-mix(in srgb, var(--accent) 9%, var(--panel))}
+  .amode button.on svg{color:var(--accent-text)}
+  /* choix multiple et curseur (à la place du champ de réponse) */
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(560px,100%);box-sizing:border-box}
+  .choices button{min-height:66px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer;min-width:0}
+  .choices button:active{transform:scale(.98)}
+  .choices b{display:block;font-size:15px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .choices small{display:block;color:var(--muted);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .yslide{width:min(560px,100%);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 6px}
+  .ynum{font:800 46px/1 var(--tfont);color:var(--text);font-variant-numeric:tabular-nums}
+  .yslide input{width:100%;accent-color:var(--accent);margin:8px 0 0}
+  .yticks{position:relative;width:calc(100% - 16px);height:16px;font-size:11.5px;color:var(--muted)} .yticks span{position:absolute;top:0;transform:translateX(-50%)}
+  .yslide .btn{margin-top:8px}
+  .letters{width:min(560px,100%);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .lrow{display:flex;flex-direction:column;align-items:center;gap:5px;max-width:100%}
+  .llab{font-size:11.5px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .lslots{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px}
+  .lword{display:flex;gap:3px}
+  .lslot{width:20px;height:27px;border-bottom:2px solid color-mix(in srgb, var(--text) 35%, transparent);display:grid;place-items:end center;font:800 18px/1.3 var(--tfont);color:var(--text)}
+  .lslot.next{border-bottom-color:var(--accent)} .lslot.fill{border-bottom-color:var(--text)}
+  .ltiles{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}
+  .ltiles button{width:38px;height:42px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:800 18px var(--tfont);cursor:pointer}
+  .ltiles button:active{transform:scale(.94)} .ltiles button.used{visibility:hidden}
+  .lback{border:1px solid var(--line);border-radius:999px;background:none;color:var(--text);font:inherit;font-weight:700;padding:7px 16px;cursor:pointer}
+  .choices[hidden], .yslide[hidden], .letters[hidden]{display:none !important}
+  /* lettres et choix multiple : le décompte se fait plus petit pour laisser la place aux touches */
+  body .answer:has(> .letters:not([hidden])) .cd{--cd:min(96px,14vh) !important}
+  body .answer:has(> .choices:not([hidden])) .cd{--cd:min(150px,22vh) !important}
   .welcome h2{color:var(--text);font:700 34px/1.15 var(--tfont);margin:0 0 8px}
 
   /* ---------- player bar ---------- */
@@ -764,6 +796,13 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
         <div class="wimg" id="welcomeImg" hidden></div><!-- image de la playlist, au-dessus de son nom -->
         <h2 id="welcomeTitle">Playlist prête</h2>
         <p id="welcomeSub"></p>
+        <!-- manière de répondre pour cette partie (retenue pour les suivantes) -->
+        <div class="amode" id="aMode" role="radiogroup" aria-label="Manière de répondre">
+          <button type="button" role="radio" data-a="free"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7.5 14h9"/></svg><b>Réponse libre</b><small>Clavier ou voix</small></button>
+          <button type="button" role="radio" data-a="mc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><b>Choix multiple</b><small>4 propositions</small></button>
+          <button type="button" role="radio" data-a="slider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><circle cx="9" cy="12" r="3"/><path d="M3 18h.01M9 18h.01M15 18h.01M21 18h.01"/></svg><b>Curseur</b><small>Trouve l'année</small></button>
+          <button type="button" role="radio" data-a="letters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="8" width="8" height="8" rx="1.5"/><rect x="13.5" y="8" width="8" height="8" rx="1.5"/><path d="M5 13.5l1.5-4 1.5 4M5.6 12h1.8M16 9.5v4.5h3"/></svg><b>Lettres</b><small>Recompose les noms</small></button>
+        </div>
         <button class="btn" id="startBtn">Lancer la partie</button>
         <!-- téléphone : grand bouton rond ; micro + cercle de progression pendant le chargement, puis ▶ pour lancer -->
         <button class="startmic loading" id="startMic" aria-label="Préparation du micro">
@@ -816,6 +855,17 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6a4 4 0 0 1-4 4H5"/><path d="M10 10l-5 5 5 5"/></svg>
           </button>
         </form>
+        <!-- choix multiple : 4 propositions (titre + artiste) -->
+        <div class="choices" id="choices" hidden></div>
+        <!-- curseur : l'année de sortie sur une ligne du temps -->
+        <div class="yslide" id="ySlide" hidden>
+          <b class="ynum" id="yNum">1990</b>
+          <input type="range" id="yRange" min="1950" max="2026" step="1" value="1990" aria-label="Année de sortie">
+          <div class="yticks" id="yTicks"></div>
+          <button class="btn" id="yGo" type="button">Valider</button>
+        </div>
+        <!-- lettres : les lettres du titre et de l'artiste, mélangées, à remettre dans l'ordre -->
+        <div class="letters" id="letters" hidden></div>
         <div class="heard" id="heard"></div>
         <div class="mscore" id="mScore" hidden>
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 3h10v2h3.5a.5.5 0 0 1 .5.5V8a4.5 4.5 0 0 1-4.3 4.5A5 5 0 0 1 13 15.9V19h3.5v2h-9v-2H11v-3.1a5 5 0 0 1-3.7-3.4A4.5 4.5 0 0 1 3 8V5.5a.5.5 0 0 1 .5-.5H7zm0 4H5v1a2.5 2.5 0 0 0 2 2.45zm10 0v3.45A2.5 2.5 0 0 0 19 8V7z"/></svg>
@@ -1063,6 +1113,7 @@ const SCOPES = 'streaming user-read-email user-read-private user-read-playback-s
 
 const settings = Object.assign({ minPct: 20, maxPct: 50, revealSec: 30, volume: 0.7, rounds: 20, unlimited: true, speechLang: 'auto', handsFree: false, voice: true, autoNext: true, engine: 'hybrid', whisperModel: 'base', voiceVol: 0.35, showLog: false, shuffle: true, repeat: 'off',
   guess: { title: true, artist: true, album: false, year: false },
+  answer: 'free', // manière de répondre : 'free' (clavier ou voix), 'mc' (choix multiple), 'slider' (curseur sur l'année), 'letters' (lettres mélangées)
   prune: false }, // retirer des playlists « Review » les morceaux trouvés (titre + artiste) : désactivé par défaut
   (() => { try { return JSON.parse(LS.get('bt_settings') || '{}'); } catch { return {}; } })());
 // Whisper seul transcrit les paroles des chansons : passage au mode hybride (Chrome repère ta voix, Whisper transcrit)
@@ -1923,8 +1974,10 @@ function keysFor(t){
 }
 const keysOf = e => e.keys || ['title', 'artist'];
 const foundKeys = (e, res) => keysOf(e).filter(k => res[k]);
-const entryPoints = e => foundKeys(e, e.points).length;
-const maxPoints = e => keysOf(e).length;
+// points d'un champ : 1 si trouvé ; l'année au curseur rapporte 3, 2 ou 1 selon l'écart (e.pmax : maximum par champ)
+const ptsOf = (e, k) => { const v = e.points?.[k]; return typeof v === 'number' ? v : v ? 1 : 0; };
+const entryPoints = e => keysOf(e).reduce((s, k) => s + ptsOf(e, k), 0);
+const maxPoints = e => keysOf(e).reduce((s, k) => s + (e.pmax?.[k] || 1), 0);
 const anyFound = (e, res) => foundKeys(e, res).length > 0;
 const allFound = (e, res) => foundKeys(e, res).length === keysOf(e).length;
 const totalMax = list => list.reduce((s, e) => s + maxPoints(e), 0);
@@ -2106,8 +2159,11 @@ function drawNext(){
     toast(settings.shuffle ? 'Tous les morceaux ont été joués : on remélange !' : 'Tous les morceaux ont été joués : on reprend la playlist au début !');
   }
   const t = tracks[deck[deckPos++]];
+  const mode = ansMode();
   return {
-    track: t, pos: randomStart(t), remaining: settings.revealSec * 1000, keys: keysFor(t),
+    track: t, pos: randomStart(t), remaining: settings.revealSec * 1000,
+    mode, keys: mode === 'mc' || mode === 'letters' ? ['title', 'artist'] : mode === 'slider' ? ['year'] : keysFor(t),
+    choices: mode === 'mc' ? makeChoices(t) : null, lt: mode === 'letters' ? makeLetters(t) : null, pmax: mode === 'slider' ? { year: 3 } : null, yGuess: null,
     plId: playlist?.id, plName: playlist?.name, // playlist d'où vient le morceau (retrait si trouvé, option « Review »)
     revealed: { cover: false, title: false, artist: false, album: false, year: false },
     answered: false, heard: '', points: {},
@@ -2255,7 +2311,9 @@ function renderAnswer(){
   const mic = $('#micBtn');
   const hf = settings.handsFree;
   const open = !e.answered && !allRevealed(); // le morceau est encore à deviner
-  if (($('#typedForm').hidden = !open)) $('#typedIn').value = '';
+  const mode = e.mode || 'free';
+  if (($('#typedForm').hidden = !open || mode !== 'free')) $('#typedIn').value = '';
+  renderChoices(e, open && mode === 'mc'); renderSlider(e, open && mode === 'slider'); renderLetters(e, open && mode === 'letters');
   syncTyped();
   $('#cdRing').hidden = !open || !settings.revealSec; // pas de limite de temps : pas de décompte
   renderCountdown();
@@ -2416,7 +2474,7 @@ function acceptAnswer(e, text, res){
   if (!e || e.answered) return;
   clearTimeout(e.decideTimer);
   e.answered = true; e.heard = text;
-  e.points = {}; for (const k of keysOf(e)) e.points[k] = !!res[k];
+  e.points = {}; for (const k of keysOf(e)) e.points[k] = typeof res[k] === 'number' ? res[k] : res[k] ? (e.pmax?.[k] || 1) : false;
   syncPrune(e); // titre + artiste trouvés : retiré de la playlist « Review » (si l'option est activée)
   for (const k in e.revealed) e.revealed[k] = true;
   applyMask();
@@ -2555,11 +2613,17 @@ async function afterRound(e, why){
   const holdOn = APP() && e === current && !!player && !userPaused;
   if (holdOn && !isPaused()) { voicePaused = false; player.pause(); }
   const p = entryPoints(e), max = maxPoints(e), found = foundKeys(e, e.points);
-  const head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
+  let head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
     : p === max ? pick(PH.correct) : p === 0 ? pick(PH.wrong) : foundHead(found);
-  const recap = p === max && why === 'answer' ? [] // tout bon : juste la félicitation, pas de rappel
+  let recap = p === max && why === 'answer' ? [] // tout bon : juste la félicitation, pas de rappel
     : p > 0 && why === 'answer' ? missingWas(e.track, keysOf(e).filter(k => !e.points[k])) // on ne donne que ce qui manque
     : itWas(e.track, keysOf(e));
+  // curseur : « Pas loin, à 2 ans près ! », puis la bonne année
+  if (e.mode === 'slider' && why === 'answer' && e.track.year) {
+    const d = Math.abs((e.yGuess || 0) - +e.track.year);
+    if (d && p > 0) head = 'Pas loin, à ' + d + ' an' + (d > 1 ? 's' : '') + ' près !';
+    recap = d ? [{ text: "C'était en " + e.track.year + '.', lang: 'fr-FR' }] : [];
+  }
   if (ear.on) micBusy('annonce'); // micro fermé pendant l'annonce
   // L'enchaînement est décidé AVANT l'annonce : en télécommande, Spotify est mis en pause pendant l'annonce,
   // et son état « en lecture » revient avec retard ; vérifié après, la page croyait la musique en pause
@@ -4468,6 +4532,136 @@ function syncTyped(){ $('#typedForm').classList.toggle('has-text', !!$('#typedIn
 $('#typedIn').addEventListener('input', syncTyped);
 // Réponse écrite (téléphone) : jugée exactement comme une réponse dite au micro
 $('#typedIn').onfocus = () => { if (PTT() && ear.on) pttCancel(); else if (listening) stopListening(true); };
+/* ===================== Manières de répondre =====================
+   Réponse libre (clavier ou voix), choix multiple (4 propositions titre + artiste, 2 points),
+   curseur (l'année de sortie sur une ligne du temps : 3 points si exacte, 2 à 1 an près, 1 à 3 ans près). */
+const ansMode = () => ['free', 'mc', 'slider', 'letters'].includes(settings.answer) ? settings.answer : 'free';
+function renderAMode(){
+  for (const b of $('#aMode').children) { const on = b.dataset.a === ansMode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
+}
+$('#aMode').onclick = ev => {
+  const b = ev.target.closest('button[data-a]'); if (!b) return;
+  settings.answer = b.dataset.a; saveSettings(); renderAMode();
+};
+renderAMode();
+// 3 fausses propositions prises dans la même playlist (autres artistes, autres titres), mélangées avec la bonne
+function makeChoices(t){
+  const key = x => norm(x.artist.split(', ')[0]), tk = x => norm(cleanTitle(x.name) || x.name);
+  const others = tracks.filter(x => x !== t && key(x) !== key(t) && tk(x) !== tk(t));
+  const picked = [], seen = new Set([key(t)]);
+  for (const x of [...others].sort(() => Math.random() - .5)) { if (picked.length === 3) break; if (!seen.has(key(x))) { seen.add(key(x)); picked.push(x); } }
+  for (const x of others) { if (picked.length === 3) break; if (!picked.includes(x)) picked.push(x); } // petite playlist : un artiste peut revenir
+  return [t, ...picked].map((x, i) => ({ name: cleanTitle(x.name) || x.name, artist: x.artist, ok: i === 0 })).sort(() => Math.random() - .5);
+}
+function renderChoices(e, show){
+  const box = $('#choices'); box.hidden = !show;
+  if (!show || box._e === e) return;
+  box._e = e; box.innerHTML = '';
+  e.choices.forEach((c, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.title = 'Touche ' + (i + 1);
+    const t = document.createElement('b'); t.textContent = c.name;
+    const a = document.createElement('small'); a.textContent = c.artist;
+    b.append(t, a); b.onclick = () => pickChoice(e, i); box.append(b);
+  });
+}
+function pickChoice(e, i){
+  if (e !== current || e.answered || allRevealed()) return;
+  const c = e.choices[i]; if (!c) return;
+  elog('choix multiple : « ' + c.name + ' » de ' + c.artist + (c.ok ? ' ✓' : ' ✗'), 'act');
+  acceptAnswer(e, c.name + ' — ' + c.artist, c.ok ? { title: true, artist: true } : {});
+}
+// la ligne du temps : de 1950 à cette année, une graduation tous les 10 ans
+const Y_MIN = 1950, Y_MAX = new Date().getFullYear();
+(() => {
+  const r = $('#yRange'); r.min = Y_MIN; r.max = Y_MAX;
+  const ticks = $('#yTicks');
+  for (let y = Y_MIN; y <= Y_MAX; y += 10) {
+    const s = document.createElement('span'); s.textContent = "'" + String(y).slice(2);
+    s.style.left = ((y - Y_MIN) / (Y_MAX - Y_MIN) * 100) + '%'; ticks.append(s);
+  }
+})();
+function renderSlider(e, show){
+  const box = $('#ySlide'); box.hidden = !show;
+  if (!show || box._e === e) return;
+  box._e = e;
+  const v = e.yGuess || 1990; $('#yRange').value = v; $('#yNum').textContent = v;
+  ensureYear(e.track); // extraits Deezer : l'année est dans la fiche de l'album
+}
+$('#yRange').oninput = () => { $('#yNum').textContent = $('#yRange').value; if (current) current.yGuess = +$('#yRange').value; };
+$('#yRange').onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); submitYear(current); } };
+$('#yGo').onclick = () => submitYear(current);
+async function ensureYear(t){
+  if (t.year || !t.dzAlbum) return;
+  try { t.year = ((await dzJsonp('album/' + t.dzAlbum))?.release_date || '').slice(0, 4); } catch {}
+}
+async function submitYear(e){
+  if (!e || e !== current || e.answered || allRevealed()) return;
+  const g = +$('#yRange').value; e.yGuess = g;
+  await ensureYear(e.track);
+  if (e !== current || e.answered) return;
+  const y = +e.track.year;
+  if (!y) { toast('Année inconnue pour ce morceau : pas de point.'); acceptAnswer(e, String(g), {}); return; }
+  const d = Math.abs(g - y), pts = d === 0 ? 3 : d <= 1 ? 2 : d <= 3 ? 1 : 0;
+  elog('curseur : ' + g + ' (bonne année ' + y + ', ' + pts + ' point' + (pts > 1 ? 's' : '') + ')', 'act');
+  acceptAnswer(e, String(g), { year: pts });
+  $('#fYear').textContent = y + (d ? ' · toi : ' + g : ''); $('#rYear').hidden = $('#lYear').hidden = false;
+}
+
+// Lettres : les lettres du titre puis de l'artiste (sans accents ni ponctuation), mélangées en touches.
+// Chaque touche remplit la case suivante et disparaît ; ⌫ annule. Toutes les cases remplies = réponse jugée
+// (1 point pour le titre bien recomposé, 1 pour l'artiste).
+const lWords = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().split(/[^A-Z0-9]+/).filter(Boolean);
+function makeLetters(t){
+  const title = lWords(cleanTitle(t.name) || t.name), artist = lWords(t.artist.split(', ')[0]);
+  const tiles = [...title.join(''), ...artist.join('')].map(ch => ({ ch, used: false })).sort(() => Math.random() - .5);
+  return { title, artist, tiles, picks: [] };
+}
+function renderLetters(e, show){
+  const box = $('#letters'); box.hidden = !show; if (!show) return;
+  const L = e.lt; box.innerHTML = '';
+  const typed = L.picks.map(i => L.tiles[i].ch);
+  let pos = 0;
+  for (const [lab, words] of [['Titre', L.title], ['Artiste', L.artist]]) {
+    const row = document.createElement('div'); row.className = 'lrow';
+    const h = document.createElement('span'); h.className = 'llab'; h.textContent = lab;
+    const slots = document.createElement('div'); slots.className = 'lslots';
+    for (const w of words) {
+      const wd = document.createElement('span'); wd.className = 'lword';
+      for (let k = 0; k < w.length; k++, pos++) {
+        const c = document.createElement('span'); c.className = 'lslot' + (pos < typed.length ? ' fill' : pos === typed.length ? ' next' : '');
+        c.textContent = typed[pos] || ''; wd.append(c);
+      }
+      slots.append(wd);
+    }
+    row.append(h, slots); box.append(row);
+  }
+  const keys = document.createElement('div'); keys.className = 'ltiles';
+  L.tiles.forEach((tl, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = tl.ch;
+    if (tl.used) { b.className = 'used'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); }
+    b.onclick = () => letterPick(e, i); keys.append(b);
+  });
+  const back = document.createElement('button'); back.type = 'button'; back.className = 'lback'; back.textContent = '⌫ Effacer';
+  back.disabled = !L.picks.length; back.onclick = () => letterBack(e);
+  box.append(keys, back);
+}
+function letterPick(e, i){
+  if (e !== current || e.answered || allRevealed()) return;
+  const L = e.lt, tl = L.tiles[i]; if (!tl || tl.used) return;
+  tl.used = true; L.picks.push(i);
+  const total = L.title.join('').length + L.artist.join('').length;
+  if (L.picks.length < total) return renderAnswer();
+  const typed = L.picks.map(k => L.tiles[k].ch).join(''), nT = L.title.join('').length;
+  const title = typed.slice(0, nT) === L.title.join(''), artist = typed.slice(nT) === L.artist.join('');
+  elog('lettres : ' + typed.slice(0, nT) + ' / ' + typed.slice(nT) + (title ? ' · titre ✓' : '') + (artist ? ' · artiste ✓' : ''), 'act');
+  acceptAnswer(e, typed, { title, artist });
+}
+function letterBack(e){
+  if (e !== current || e.answered) return;
+  const i = e.lt.picks.pop(); if (i == null) return;
+  e.lt.tiles[i].used = false; renderAnswer();
+}
+
 $('#typedForm').onsubmit = ev => {
   ev.preventDefault();
   const inp = $('#typedIn'), text = inp.value.trim();
@@ -4486,7 +4680,7 @@ $('#pruneAuth').onclick = () => login();
 // clic sur ✓ / ✗ : corriger le verdict de ce champ
 for (const k of Object.keys(GUESS)) $('#mk-' + k).onclick = ev => {
   ev.stopPropagation();
-  if (current?.answered) { current.points[k] = !current.points[k]; renderAnswer(); updateScore(); syncPrune(current); }
+  if (current?.answered) { const mx = current.pmax?.[k]; current.points[k] = mx ? (current.points[k] ? 0 : mx) : !current.points[k]; renderAnswer(); updateScore(); syncPrune(current); }
 };
 const GUESS_IN = { title: '#gTitle', artist: '#gArtist', album: '#gAlbum', year: '#gYear' };
 for (const [k, sel] of Object.entries(GUESS_IN)) $(sel).onchange = () => {
@@ -4512,6 +4706,14 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'MediaTrackPrevious') { ev.preventDefault(); prev(); return; }
   if (ev.key === 'MediaPlayPause') { ev.preventDefault(); togglePlay(); return; }
   if (document.body.dataset.view !== 'game' || ev.target.matches('input, select, textarea')) return;
+  // lettres : on peut aussi taper les lettres au clavier (Retour arrière pour effacer)
+  if (current?.mode === 'letters' && !$('#letters').hidden && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+    if (ev.key === 'Backspace') { ev.preventDefault(); letterBack(current); return; }
+    const ch = lWords(ev.key).join('');
+    if (ch.length === 1) { ev.preventDefault(); const i = current.lt.tiles.findIndex(tl => !tl.used && tl.ch === ch); if (i >= 0) letterPick(current, i); return; }
+  }
+  // choix multiple : touches 1 à 4
+  if (/^[1-4]$/.test(ev.key) && current?.mode === 'mc' && !$('#choices').hidden) { ev.preventDefault(); pickChoice(current, +ev.key - 1); return; }
   // taper directement, sans cliquer : la première lettre envoie le curseur dans le champ de réponse (et s'y écrit)
   const typed = $('#typedForm');
   if (ev.key.length === 1 && ev.key !== ' ' && !ev.ctrlKey && !ev.metaKey && !ev.altKey && !typed.hidden && typed.offsetParent) { $('#typedIn').focus(); return; }
