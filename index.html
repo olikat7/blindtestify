@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat&family=Gudea:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" id="favicon" href="data:,"><!-- rempli au chargement à partir du logo de l'en-tête -->
+<link rel="apple-touch-icon" href="apple-touch-icon.png"><!-- icône d'écran d'accueil (iPhone) : le même logo en PNG -->
 <style>
   /* couleurs : 3 de base (fond, texte, boutons) ; tout le reste en découle (le nuancier change les 3 en direct) */
   :root{
@@ -55,8 +56,9 @@
   /* police du titre par défaut : Caveat, taille × 0,85 */
   .brand{font-family:var(--brand-font,'Caveat',cursive);font-weight:var(--brand-weight,400);font-size:calc(38px * var(--brand-scale,.85));line-height:1;letter-spacing:0;display:flex;align-items:center;gap:10px}
   .brand svg{width:34px;height:34px;flex:none}
-  .brand svg{border-radius:50%}
-  #logoSvg .lg-bg{fill:var(--text)}
+  .brand svg{border-radius:25%}
+  /* logo aux couleurs du thème : carré couleur des boutons, triangle lecture, « ? » découpé */
+  #logoSvg .lg-bg{fill:var(--accent)} #logoSvg .lg-fg{fill:var(--on-accent);stroke:var(--on-accent)} #logoSvg .lg-q{stroke:var(--accent)} #logoSvg .lg-qd{fill:var(--accent)}
   body.playing .brand svg{animation:beat 1.2s ease-out infinite} /* pendant la lecture : un halo bat au rythme */
   @keyframes beat{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent)}100%{box-shadow:0 0 0 9px transparent}}
   @media (prefers-reduced-motion:reduce){.brand svg{animation:none}}
@@ -594,12 +596,12 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
 
 <header>
   <div class="brand">
-    <!-- logo : un point d'interrogation qui forme aussi une oreille, dans le style des traits Spotify
-         (bouts arrondis, trait qui s'affine) : contour épais, pli intérieur un cran plus fin, point rond -->
-    <svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true"><!-- logo temporaire : une note de musique dans un rond -->
-      <!-- rond couleur du texte, note découpée (transparente : on voit le fond à travers) -->
-      <mask id="lgNote"><rect width="64" height="64" fill="#fff"/><path fill="#000" transform="translate(11 11.5) scale(1.75)" d="M12 3v10.55A3.96 3.96 0 0 0 10 13c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></mask>
-      <circle class="lg-bg" cx="32" cy="32" r="31" fill="#16161a" mask="url(#lgNote)"/>
+    <!-- logo : un bouton lecture avec un « ? » dedans (devine ce qui joue) ; couleurs via CSS (#logoSvg …) -->
+    <svg id="logoSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-hidden="true">
+      <rect class="lg-bg" width="64" height="64" rx="16" fill="#c21e1e"/>
+      <path class="lg-fg" d="M22 15.5 49 32 22 48.5Z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
+      <path class="lg-q" d="M26.5 27.5a4.3 4.3 0 1 1 6.3 3.8c-1.4.8-2.3 1.6-2.3 3.4v.8" fill="none" stroke="#c21e1e" stroke-width="3.4" stroke-linecap="round"/>
+      <circle class="lg-qd" cx="30.5" cy="40.3" r="2.1" fill="#c21e1e"/>
     </svg>
     <span>Shut up &amp; guess!</span>
   </div>
@@ -4216,7 +4218,12 @@ renderModes();
 // icône d'onglet = le logo de l'en-tête (un seul dessin à maintenir)
 function updateFavicon(){
   const cs = getComputedStyle(document.documentElement), c = v => cs.getPropertyValue(v).trim();
-  const svg = $('#logoSvg').outerHTML.replace(/(class="lg-bg"[^>]*fill=")[^"]*/, '$1' + c('--text'));
+  const acc = c('--accent') || '#c21e1e', on = c('--on-accent') || '#fff';
+  // copie du logo de l'en-tête, avec les vraies couleurs à la place des variables CSS (fill="none" reste vide)
+  const g = $('#logoSvg').cloneNode(true); g.removeAttribute('id');
+  g.querySelectorAll('[class]').forEach(el => { const col = el.classList.contains('lg-fg') ? on : acc;
+    for (const at of ['fill', 'stroke']) { const v = el.getAttribute(at); if (v && v !== 'none') el.setAttribute(at, col); } });
+  const svg = g.outerHTML;
   $('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 updateFavicon();
