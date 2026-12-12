@@ -671,7 +671,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <section class="view" id="vPicker">
     <div class="picker">
       <div class="flowbar" hidden><span class="ftx"></span><button class="fx" aria-label="Annuler">✕</button></div>
-      <h2>Choisis une playlist</h2>
       <p class="sub">Les morceaux seront tirés au hasard dans cette playlist.</p>
       <p class="whstat" hidden></p>
       <div class="pl-tools">
@@ -737,7 +736,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <!-- Onglet « Compte » : profil et réglages -->
   <section class="view" id="vAccount">
     <div class="tabpage">
-      <h2>Compte</h2>
       <div class="prof"><div class="av" id="accAv">?</div><div><b id="accName">—</b><small id="accSub">Spotify</small></div></div>
       <div class="rows">
         <button id="accSettings">Réglages du jeu <span>›</span></button>
@@ -2148,7 +2146,7 @@ async function playEntry(entry){
   // ce qui laissait la musique à 4 %)
   ear.sayId = (ear.sayId || 0) + 1; // l'annonce coupée ne touchera plus au volume
   ear.speaking = false; ear.deep = false; ear.ducked = false; ear.levelDuckAt = 0; ear.noDuckUntil = 0;
-  clearTimeout(ear.duckTimer); wh.seg = null; wh.chromeAlts = []; if (wh.pending) wh.skip = wh.pending;
+  clearTimeout(ear.duckTimer); wh.seg = null; wh.chromeAlts = []; ear.live = []; if (wh.pending) wh.skip = wh.pending;
   current = entry; userPaused = false; voicePaused = false; ear.pttMsg = '';
   ear.busy = null; ear.paused = false; clearTimeout(ear.busyTimer); // nouvelle musique : le micro rouvre
   remaining = entry.remaining;
@@ -2632,7 +2630,7 @@ function musicPause(){
   ear.sayId = (ear.sayId || 0) + 1; // l'annonce coupée ne touchera plus au volume
   if ('speechSynthesis' in window) speechSynthesis.cancel();
   ear.speaking = false; ear.deep = false; ear.ducked = false; clearTimeout(ear.duckTimer);
-  wh.seg = null; wh.chromeAlts = []; if (wh.pending) wh.skip = wh.pending;
+  wh.seg = null; wh.chromeAlts = []; ear.live = []; if (wh.pending) wh.skip = wh.pending;
   const e = current;
   if (e) { clearTimeout(e.decideTimer); e.held = e.waiting || e.held; e.waiting = false; }
   player?.pause();
@@ -2666,7 +2664,7 @@ function timeUp(){
 }
 
 /* ===================== Mode mains libres : écoute permanente ===================== */
-const ear = { on: false, rec: null, paused: false, speaking: false, ducked: false, restartTimer: null, duckTimer: null, buf: [], bufTimer: null, conf: 0 };
+const ear = { on: false, rec: null, paused: false, speaking: false, ducked: false, restartTimer: null, duckTimer: null, buf: [], bufTimer: null, conf: 0, live: [] }; // live : morceaux de phrase déjà compris, pas encore analysés (affichés à la suite)
 
 /* ===================== Whisper : reconnaissance bilingue dans le navigateur =====================
    Le modèle tourne dans un « worker » (en arrière-plan) pour ne pas bloquer la page. Il est
@@ -2967,7 +2965,7 @@ function whFrame(data){
   let s = 0; for (let i = 0; i < n; i++) s += data[i] * data[i];
   const rms = Math.sqrt(s / n);
   if (!ear.on || ear.paused || ear.speaking) {
-    if (wh.seg?.hyb) { wh.chromeAlts = []; if (!wh.pending) ear.deep = false; } // phrase interrompue : on ne reste pas « presque coupé »
+    if (wh.seg?.hyb) { wh.chromeAlts = []; ear.live = []; if (!wh.pending) ear.deep = false; } // phrase interrompue : on ne reste pas « presque coupé »
     wh.seg = null; wh.pre = []; wh.over = 0; return;
   }
   const copy = new Float32Array(data);
@@ -3028,7 +3026,7 @@ function hybBegin(tentative){
   if (!e || e.answered || allRevealed() || !$('#endBox').hidden) return;
   const preMs = wh.pre.length * 2048 / wh.rate * 1000;
   wh.seg = { chunks: wh.pre, ms: preMs, start: preMs, silent: 0, peak: 0, hyb: true, confirmed: false };
-  wh.pre = []; wh.chromeAlts = [];
+  wh.pre = []; wh.chromeAlts = []; ear.live = [];
   // ta voix commence : la musique s'arrête tout de suite, pour qu'on t'entende bien
   // (si ce n'était qu'un bruit, Whisper n'y trouve rien et elle reprend)
   voiceStop();
@@ -3069,7 +3067,7 @@ function probeMiss(heard){
   if (heard) elog('ignoré (pas une réponse) : « ' + heard + ' »');
   // iPhone (appuyer pour répondre) : on dit à l'écran qu'on n'a rien compris, au lieu de ne rien afficher
   if (PTT()) { ear.pttMsg = heard ? 'Pas compris (« ' + heard + ' ») : réappuie et redis-le' : 'Je n\'ai rien compris : réappuie et redis-le'; toast(ear.pttMsg); renderAnswer(); }
-  ear.deep = false; unduck(); ear.noDuckUntil = Date.now() + 3000; wh.chromeAlts = [];
+  ear.deep = false; unduck(); ear.noDuckUntil = Date.now() + 3000; wh.chromeAlts = []; ear.live = [];
   if (ear.busy === 'analyse') micBusy(null); else voiceResume();
 }
 // Whisper indisponible ou muet : ce que Chrome a compris sert de réponse
@@ -3389,12 +3387,12 @@ function earFinal(alts, conf, fromWhisper){
         wh.chromeAlts = []; ear.deep = false;
       } else {
         hybConfirm(); (wh.chromeAlts = wh.chromeAlts || []).push(...alts);
-        liveText(alts[0]);
+        ear.live.push(alts[0]); liveText(''); // « Queen »… puis « hammer to fall » : les deux restent affichés
         return; // Whisper va donner la version complète
       }
     } else if (!cmd && Date.now() - (wh.doneAt || 0) < 2500) return; // déjà transcrit par Whisper
     else if (!cmd) {
-      hybBegin(); if (wh.seg) { wh.chromeAlts.push(...alts); return; }
+      hybBegin(); if (wh.seg) { wh.chromeAlts.push(...alts); ear.live.push(alts[0]); liveText(''); return; }
       // détecteur de voix actif mais aucune voix repérée : ce sont les paroles de la chanson
       if (useVad()) { elog('ignoré (aucune voix détectée) : « ' + alts[0] + ' »'); return; }
     }
@@ -3405,13 +3403,14 @@ function earFinal(alts, conf, fromWhisper){
   duck(); // de vrais mots compris : on baisse la musique pendant que tu continues de parler
   elog('entendu : « ' + alts.slice(0, 3).join(' | ') + ' »' + (conf ? ' (' + Math.round(conf * 100) + ' %)' : '') + (conf === 0.5 ? ' (provisoire)' : ''));
   ear.buf.push(alts); ear.conf = Math.max(ear.conf, conf);
+  if (!fromWhisper) { ear.live.push(alts[0]); liveText(''); } // la phrase en cours reste affichée en entier
   // « stop » / « pause » seul : exécuté tout de suite, sans attendre la suite de la phrase
   const quickStop = matchCommand(alts) === 'pause' && norm(alts[0]).split(' ').length <= 3;
   clearTimeout(ear.bufTimer); ear.bufTimer = setTimeout(earFlush, quickStop ? 250 : 1300);
 }
 function earFlush(){
   clearTimeout(ear.bufTimer); ear.bufTimer = null;
-  let parts = ear.buf; const conf = ear.conf; ear.buf = []; ear.conf = 0;
+  let parts = ear.buf; const conf = ear.conf; ear.buf = []; ear.conf = 0; ear.live = []; // la phrase passe dans saidText
   if (!parts.length || ear.speaking) return;
   // Version (français / anglais / Chrome) qui contient le plus de la réponse en premier : c'est elle qu'on affiche
   if (current) parts = parts.map(p => {
@@ -3497,7 +3496,8 @@ function decide(e){
   acceptAnswer(e, e.saidText, res);
 }
 // ce que le micro entend, en direct : écrit dans le champ de réponse (tu peux le corriger, puis Entrée)
-function liveText(t, all){ if (!$('#typedForm').hidden) $('#typedIn').value = snapText(all ? t : ((current?.saidText || '') + ' ' + t)); } // recalé sur un vrai nom si ça sonne pareil
+// texte en cours de dictée : ce qui est déjà analysé + les morceaux compris de la phrase en cours + le mot provisoire
+function liveText(t, all){ if (!$('#typedForm').hidden) $('#typedIn').value = snapText(all ? t : [current?.saidText || '', ...(ear.live || []), t || ''].map(x => x.trim()).filter(Boolean).join(' ')); } // recalé sur un vrai nom si ça sonne pareil
 function showHeard(t, ignored){
   $('#heard').textContent = (ignored ? 'ignoré : ' : '') + '« ' + t + ' »';
   $('#heard').classList.toggle('ignored', ignored);
