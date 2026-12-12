@@ -469,27 +469,23 @@
   .tabpage h2{margin:0 0 4px;font:var(--brand-weight,400) 38px/1.1 var(--hand);font-size-adjust:none}
   .tabpage .sub{color:var(--muted);margin:0 0 18px}
   .tabpage h3{margin:26px 0 10px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
-  .mode{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:16px;margin:0 0 10px;border:1px solid var(--line);border-radius:18px;
-        background:var(--panel);color:var(--text);text-align:left}
-  .mode .mico{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--mute)}
-  .mode .mico svg{width:26px;height:26px}
-  .mode b{display:block;font-size:18px} .mode small{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
-  .mode .mtx{flex:1;min-width:0}
-  .mode .chev{flex:none;font-size:26px;line-height:1;opacity:.6}
-  .mode.main{background:var(--accent);color:var(--on-accent);border-color:transparent;padding:20px 18px}
-  .mode.main .mico{background:color-mix(in srgb, var(--on-accent) 18%, transparent)}
-  .mode.main small{color:inherit;opacity:.8}
-  .mode.soon{opacity:.55;cursor:default}
-  .soonb{flex:none;font-size:11px;font-weight:800;letter-spacing:.4px;padding:4px 9px;border-radius:999px;background:var(--mute);color:var(--muted)}
-  .resume{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;margin:-2px 0 10px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--text);text-align:left}
+  /* rangées de cartes qui défilent de côté (modes de jeu, thèmes) */
+  .sec{display:flex;align-items:center;gap:8px;margin:24px 0 10px;font-size:21px;font-weight:700}
+  .sec svg{width:22px;height:22px;color:var(--accent-text)}
+  .rail{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 6px;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .gm{flex:none;width:min(44cqw,200px);scroll-snap-align:start;box-sizing:border-box;display:flex;flex-direction:column;text-align:left;padding:0;
+      border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel);color:var(--text);font:inherit;cursor:default}
+  .gm .art{aspect-ratio:1.25;display:grid;place-items:center;background:var(--panel2);color:var(--text)}
+  .gm .art svg{width:38%;height:auto;opacity:.85}
+  .gm .art.word{font-weight:800;font-size:22px;padding:10px;text-align:center;line-height:1.1}
+  .gm .tx{padding:10px 12px 12px}
+  .gm b{display:block;font-size:16px;line-height:1.2}
+  .gm small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:3px}
+  button.gm{cursor:pointer} button.gm .art{background:var(--accent);color:var(--on-accent)} button.gm:active{transform:scale(.98)}
+  .resume{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;margin:0 0 4px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--text);text-align:left}
   .resume img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
   .resume small{display:block;color:var(--muted);font-size:12.5px} .resume b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chips span{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;opacity:.6}
-  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-  .tiles div{aspect-ratio:1.5;border-radius:16px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;
-             background:var(--panel2);border:1px solid var(--line);opacity:.6}
-  .tiles b{font-size:16px}
   /* classement (fictif pour l'instant) */
   .seg{display:flex;gap:6px;margin:0 0 14px} .seg span{padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--muted)}
   .seg span.on{background:var(--text);color:var(--bg);border-color:transparent}
@@ -649,17 +645,16 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <section class="view" id="vModes">
     <div class="tabpage">
       <h2>Jouer</h2>
-      <p class="sub">Choisis ton mode de jeu.</p>
-      <button class="mode main" id="modeSolo">
-        <span class="mico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6v1H4z"/></svg></span>
-        <span class="mtx"><b>Solo</b><small>Devine les morceaux d'une de tes playlists, à ton rythme</small></span>
-        <span class="chev">›</span>
-      </button>
       <button class="resume" id="modeResume" hidden><img id="modeResumeImg" alt=""><span style="min-width:0"><small>Reprendre</small><b id="modeResumeName"></b></span></button>
-      <h3>Bientôt</h3>
-      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5v1H2zm15.5 1v-1c0-1.9-.7-3.4-1.9-4.4 3.4-.2 6.4 1.3 6.4 4.4v1z"/></svg></span><span class="mtx"><b>Entre amis</b><small>Une partie privée avec un code : chacun joue sur son téléphone</small></span><span class="soonb">Bientôt</span></div>
-      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="mtx"><b>Défi du jour</b><small>Les mêmes morceaux pour tout le monde, une fois par jour</small></span><span class="soonb">Bientôt</span></div>
-      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="mtx"><b>Contre la montre</b><small>Le plus de bonnes réponses en 2 minutes</small></span><span class="soonb">Bientôt</span></div>
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg>Solo</div>
+      <div class="rail">
+        <button class="gm" id="modeSolo"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg></span><span class="tx"><b>Classique</b><small>Devine l'artiste et le titre, avec tes playlists</small></span></button>
+        <div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="tx"><b>Contre la montre</b><small>Le plus de bonnes réponses en 2 minutes</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span><span class="tx"><b>Survie</b><small>3 vies : une erreur, une vie en moins</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="tx"><b>Intro éclair</b><small>Une seule seconde pour trouver</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span><span class="tx"><b>Quelle année ?</b><small>Devine l'année de sortie</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="tx"><b>Défi du jour</b><small>Les mêmes morceaux pour tout le monde</small></span></div>
+      </div>
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.3.3 3.8 2 4 4.5"/></svg>Multijoueur</div>
+      <div class="rail">
+        <div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.4 3.2-5.5 6.5-5.5s5.9 2.1 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17.5 14.5c2.3.3 3.8 2 4 4.5"/></svg></span><span class="tx"><b>Partie privée</b><small>Un code, et tes amis jouent sur leur téléphone</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l7 7M4 11l7-7M13 13l7 7M13 20l7-7"/></svg></span><span class="tx"><b>Duel</b><small>Un contre un, au meilleur des 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M9 1.5 12 5l3-3.5"/></svg></span><span class="tx"><b>Soirée canapé</b><small>Un écran pour tous, tout le monde crie la réponse</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></span><span class="tx"><b>Battle royale</b><small>Le plus lent de chaque manche est éliminé</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="tx"><b>En ligne</b><small>Contre des joueurs du monde entier</small></span></div>
+      </div>
     </div>
   </section>
 
@@ -667,13 +662,12 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
   <section class="view" id="vThemes">
     <div class="tabpage">
       <h2>Thèmes</h2>
-      <p class="sub">Des quiz tout prêts, par genre, par époque ou par artiste. Pas encore disponible : pour l'instant, joue avec tes playlists.</p>
-      <h3>Genres</h3>
-      <div class="chips"><span>Pop</span><span>Rock</span><span>Métal</span><span>Rap FR</span><span>Rap US</span><span>Électro</span><span>Variété française</span><span>Jazz</span><span>Classique</span><span>Films &amp; séries</span><span>Dessins animés</span><span>Noël</span></div>
-      <h3>Époques</h3>
-      <div class="chips"><span>Années 60</span><span>Années 70</span><span>Années 80</span><span>Années 90</span><span>Années 2000</span><span>Années 2010</span><span>Aujourd'hui</span></div>
-      <h3>Artistes</h3>
-      <div class="tiles"><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Queen</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Daft Punk</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Metallica</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Céline Dion</b></div></div>
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>Genres</div>
+      <div class="rail"><div class="gm" aria-disabled="true"><span class="art word">Pop</span><span class="tx"><b>Pop</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rock</span><span class="tx"><b>Rock</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Métal</span><span class="tx"><b>Métal</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rap FR</span><span class="tx"><b>Rap FR</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Rap US</span><span class="tx"><b>Rap US</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Électro</span><span class="tx"><b>Électro</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Variété française</span><span class="tx"><b>Variété française</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Jazz</span><span class="tx"><b>Jazz</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Classique</span><span class="tx"><b>Classique</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Films &amp; séries</span><span class="tx"><b>Films &amp; séries</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Dessins animés</span><span class="tx"><b>Dessins animés</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Noël</span><span class="tx"><b>Noël</b><small>Quiz de 10 morceaux</small></span></div></div>
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Époques</div>
+      <div class="rail"><div class="gm" aria-disabled="true"><span class="art word">Années 60</span><span class="tx"><b>Années 60</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Années 70</span><span class="tx"><b>Années 70</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Années 80</span><span class="tx"><b>Années 80</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Années 90</span><span class="tx"><b>Années 90</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Années 2000</span><span class="tx"><b>Années 2000</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Années 2010</span><span class="tx"><b>Années 2010</b><small>Quiz de 10 morceaux</small></span></div><div class="gm" aria-disabled="true"><span class="art word">Aujourd'hui</span><span class="tx"><b>Aujourd'hui</b><small>Quiz de 10 morceaux</small></span></div></div>
+      <div class="sec"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>Artistes</div>
+      <div class="rail"><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Queen</b><small>Rock</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Daft Punk</b><small>Électro</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Metallica</b><small>Métal</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Céline Dion</b><small>Variété</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Stromae</b><small>Pop</small></span></div><div class="gm" aria-disabled="true"><span class="art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg></span><span class="tx"><b>Nirvana</b><small>Grunge</small></span></div></div>
     </div>
   </section>
 
@@ -683,7 +677,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
       <h2>Classement</h2>
       <div class="seg"><span class="on">Cette semaine</span><span>Amis</span><span>Toujours</span></div>
       <ol class="rank" id="rankList"></ol>
-      <p class="note">Classement fictif : le vrai arrivera avec les comptes joueurs.</p>
     </div>
   </section>
 
