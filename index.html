@@ -3540,7 +3540,7 @@ function snapNames(){
 }
 function snapText(text){
   const list = snapNames(); let items = text.trim().split(/\s+/).filter(Boolean).map(w => ({ w }));
-  if (!list.length || !items.length) return text.trim();
+  if (!items.length) return '';
   const words = (i, n) => items.slice(i, i + n).map(x => x.w).join(' ');
   for (let round = 0; round < 4; round++) {
     let best = null;
@@ -3573,9 +3573,8 @@ function snapText(text){
     items.splice(best.i, best.size, { name: best.name });
   }
   // les mots non reconnus restent affichés : rien de ce que tu as dit ne disparaît
-  let out = '';
-  items.forEach((x, k) => { out += (k ? (x.name && items[k - 1].name ? ' – ' : ' ') : '') + (x.name || x.w); });
-  return out;
+  // affiché comme une transcription brute : minuscules, sans tiret ni ponctuation
+  return items.map(x => x.name || x.w).join(' ').toLowerCase().replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
 }
 /* ---------- comparaison « à l'accent » ----------
    Tu dis un nom anglais, Whisper l'écrit comme un mot français qui sonne pareil (« Aïouè tou hèle »).
