@@ -2059,11 +2059,13 @@ function renderAnswer(){
   }
 }
 
-let silenceTimer = null;
+let silenceTimer = null, spoke = false;
+// 2 s sans parler (après avoir parlé) : la réponse part et se dévoile, quoi que tu aies dit
+function armSilence(){ clearTimeout(silenceTimer); silenceTimer = setTimeout(() => { if (listening) stopListening(); }, 2000); }
 function startListening(){
   if (!current || current.answered || allRevealed() || listening) return;
   if (!SR) { toast(IOS ? 'Sur iPhone, active le mode mains libres (Réglages) : la réponse au micro passe par Whisper.' : 'La reconnaissance vocale n\'est pas disponible dans ce navigateur : utilise Chrome ou Edge.', true); return; }
-  heardAlts = null;
+  heardAlts = null; spoke = false;
   rec = new SR();
   rec.lang = speechLangFor(current.track); rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = true;
   rec.onresult = ev => {
@@ -2076,7 +2078,7 @@ function startListening(){
     }
     liveText(text, true);
     // 2 s sans rien dire après avoir parlé : la réponse part toute seule
-    clearTimeout(silenceTimer); if (text.trim()) silenceTimer = setTimeout(() => { if (listening) stopListening(); }, 2000);
+    if (text.trim()) { spoke = true; armSilence(); }
     // Combine les morceaux de phrase : chaque alternative du dernier segment + le reste
     const all = [];
     for (let i = 0; i < ev.results.length; i++) all.push([...ev.results[i]].map(a => a.transcript));
@@ -2086,6 +2088,9 @@ function startListening(){
     if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('Accès au micro refusé : autorise le micro pour ' + location.host + ' dans le navigateur.', true);
     else if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('Micro : ' + ev.error, true);
   };
+  // le navigateur sent que tu parles, même s'il ne reconnaît aucun mot (« je ne sais pas » en mode anglais…)
+  rec.onspeechstart = () => { spoke = true; clearTimeout(silenceTimer); };
+  rec.onspeechend = () => { if (spoke) armSilence(); };
   rec.onend = () => finishListening();
   try { rec.start(); } catch (e) { toast('Micro : ' + e.message, true); return; }
   listening = true;
@@ -2114,7 +2119,7 @@ function speechLangFor(t){
 
 function stopListening(abort){
   if (!rec) return;
-  if (abort) { heardAlts = null; rec.onend = null; try { rec.abort(); } catch {} finishListening(); }
+  if (abort) { heardAlts = null; spoke = false; rec.onend = null; try { rec.abort(); } catch {} finishListening(); }
   else try { rec.stop(); } catch {}
 }
 function finishListening(){
@@ -2125,7 +2130,7 @@ function finishListening(){
   if (current && h && h.text) { // jugé sur ce qui a été entendu ET sur le nom recalé
     const shown = snapText(h.text), c = candidates(h);
     acceptAnswer(current, shown, evaluate(current, shown !== h.text.trim() ? [...c, shown] : c));
-  }
+  } else if (current && spoke) acceptAnswer(current, '', {}); // tu as parlé mais aucun mot reconnu : on dévoile quand même
   else renderAnswer();
 }
 
