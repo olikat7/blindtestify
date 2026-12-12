@@ -33,13 +33,16 @@
   }
   *{box-sizing:border-box}
   /* brouillon : quelques notes griffonnées derrière tout le reste, à peine visibles */
-  .paper, .brand, .swprev, .card h1, .picker h2, .endbox h2{font-size-adjust:none}
-  .paper{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;color:var(--text);opacity:.13;font:400 26px/1 var(--hand)}
-  .paper span{position:absolute;white-space:nowrap;transform:rotate(var(--r,0deg))}
-  .paper s{text-decoration-thickness:2px}
-  .paper .c{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border:2px solid currentColor;border-radius:50%}
+  .brand, .swprev, .card h1, .picker h2, .endbox h2{font-size-adjust:none}
   [hidden]{display:none!important}
   html,body{margin:0;height:100%}
+  /* l'appli est un « conteneur » : les tailles en cqw et les panneaux fixes se calent sur elle, pas sur l'écran */
+  body{container-type:inline-size}
+  /* ordinateur : l'appli au centre, dans une colonne de la largeur d'un téléphone (même rendu que sur mobile) */
+  @media (min-width:600px){
+    html{background:color-mix(in srgb, var(--bg) 90%, #000)}
+    body{max-width:440px;margin:0 auto;box-shadow:0 0 0 1px var(--line),0 14px 60px rgba(0,0,0,.14)}
+  }
   body{background:var(--bg);color:var(--text);font:15px/1.45 var(--tfont);font-size-adjust:ex-height .5;
        display:grid;grid-template-rows:60px 1fr auto;grid-template-columns:minmax(0,1fr);overflow:hidden}
   /* minmax(0,1fr) : la colonne ne s'élargit jamais au-delà de l'écran (sinon tout déborde à droite sur téléphone) */
@@ -68,7 +71,7 @@
   /* historique des parties : mis de côté (les scores restent enregistrés, à réafficher plus tard autrement) */
   #statsBox{display:none !important}
   @property --p{syntax:'<angle>';inherits:true;initial-value:0deg} /* hérité : le cercle (::before) suit la valeur du bouton */
-  .startmic{position:relative;width:min(56vw,36vh);height:min(56vw,36vh);width:min(56vw,34dvh);height:min(56vw,34dvh);margin:22px auto 6px;
+  .startmic{position:relative;width:min(56cqw,36vh);height:min(56cqw,36vh);width:min(56cqw,34dvh);height:min(56cqw,34dvh);margin:22px auto 6px;
             border:none;border-radius:50%;padding:0;place-items:center;background:var(--accent);color:var(--on-accent);transition:background .3s,--p .5s linear;
             box-shadow:0 0 0 7px var(--bg)}
   .startmic::before{content:'';position:absolute;inset:-14px;border-radius:50%;z-index:-1;
@@ -106,7 +109,11 @@
   body[data-view="setup"] #vSetup,
   body[data-view="login"] #vLogin,
   body[data-view="picker"] #vPicker,
-  body[data-view="game"] #vGame{display:block}
+  body[data-view="game"] #vGame,
+  body[data-view="modes"] #vModes,
+  body[data-view="themes"] #vThemes,
+  body[data-view="ranking"] #vRanking,
+  body[data-view="account"] #vAccount{display:block}
   body:not([data-view="game"]) footer{display:none}
 
   /* ---------- cards / forms ---------- */
@@ -157,7 +164,7 @@
          background:none}
   /* écran d'accueil et écran de fin : toujours centrés */
   .stage:has(> .welcome:not([hidden])), .stage:has(> .endbox:not([hidden])){align-items:center;align-content:center}
-  .cover{width:min(380px,70vw,40vh);aspect-ratio:1;border-radius:12px;overflow:hidden;border:none;padding:0;background:var(--panel2);
+  .cover{width:min(380px,70cqw,40vh);aspect-ratio:1;border-radius:12px;overflow:hidden;border:none;padding:0;background:var(--panel2);
          box-shadow:0 20px 50px var(--shadow);position:relative}
   .cover img{width:100%;height:100%;object-fit:cover;display:block;transition:filter .5s, transform .5s}
   .cover.masked img{filter:blur(38px) saturate(1.3);transform:scale(1.35)}
@@ -308,7 +315,7 @@
   .vol input{width:120px;accent-color:var(--accent)}
 
   /* ---------- settings drawer ---------- */
-  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:var(--panel);border-left:1px solid var(--line);
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100cqw);background:var(--panel);border-left:1px solid var(--line);
           transform:translateX(100%);transition:transform .25s;z-index:20;padding:22px;overflow:auto}
   .drawer.open{transform:none}
   .drawer h3{margin:0 0 18px;display:flex;justify-content:space-between;align-items:center}
@@ -320,11 +327,12 @@
   .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19;display:none}
   .scrim.open{display:block}
 
-  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:30;max-width:90vw;box-shadow:0 10px 30px var(--shadow);display:none}
+  .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:8px;z-index:30;max-width:90cqw;box-shadow:0 10px 30px var(--shadow);display:none}
   .toast.show{display:block}
   .toast.err{border-color:color-mix(in srgb, var(--danger) 45%, var(--bg));background:color-mix(in srgb, var(--danger) 10%, var(--bg))}
 
-  @media (max-width:760px){
+  /* l'appli : la mise en page « téléphone » partout (sur ordinateur aussi, dans une colonne de la largeur d'un téléphone) */
+  @media all{
     footer{grid-template-columns:1fr;}
     .now,.vol{display:none}
     .val.title{font-size:28px} .val.title.long{font-size:23px}
@@ -353,17 +361,17 @@
     body.m-ask #vGame{height:100%}
     body.m-ask .stage{align-content:center;align-items:center;height:100%;box-sizing:border-box}
     body.m-ask .answer{margin-top:0;gap:28px}
-    body.m-ask .cd{--cd:min(62vw,40dvh)} /* téléphone : le décompte prend la place du gros micro */
+    body.m-ask .cd{--cd:min(62cqw,40dvh)} /* téléphone : le décompte prend la place du gros micro */
     body.m-ask .heard{font-size:17px}
     /* champ de réponse écrite, sous le micro (16 px au moins : sinon l'iPhone zoome sur le champ) */
-    body.m-ask .typed{width:min(380px,90vw)}
+    body.m-ask .typed{width:min(380px,90cqw)}
     /* écran de réponse : tout doit tenir dans la hauteur VISIBLE (dvh : sans les barres du navigateur) ;
        numéro du morceau et score côte à côte, sur une seule ligne */
     /* écran de réponse : la pochette prend toute la hauteur libre au-dessus des infos (au plus 300 px),
        sans jamais pousser les infos sous la barre de navigation */
     body.m-show .stage{flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:flex-start;gap:22px;padding-top:24px;padding-bottom:12px}
     body.m-show .stage > *{flex:none}
-    body.m-show .stage > .cover{flex:1 1 0;min-height:120px;max-height:min(300px,78vw);width:auto;max-width:78vw;aspect-ratio:1}
+    body.m-show .stage > .cover{flex:1 1 0;min-height:120px;max-height:min(300px,78cqw);width:auto;max-width:78cqw;aspect-ratio:1}
     body.m-show .meta{width:100%}
     body.m-show .stage > .answer{display:none} /* micro, score… tout y est masqué : il ne doit pas voler de place */
     /* écran de réponse aéré : la pochette n'est plus collée au titre de la playlist, les infos plus bas et plus grandes */
@@ -376,7 +384,7 @@
 
     body.m-show .mscore{margin-top:0}
     /* messages en haut de l'écran : ils ne cachent jamais le bouton micro ni la barre de lecture */
-    .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100vw - 24px)}
+    .toast{top:66px;bottom:auto;width:max-content;max-width:calc(100cqw - 24px)}
     .btns{gap:22px}
     /* lecteur du bas : plus aéré (et au-dessus de la barre de geste de l'iPhone) */
     footer{padding:20px 18px calc(26px + env(safe-area-inset-bottom))}
@@ -440,17 +448,69 @@
     .grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
   }
   /* téléphone étroit : en partie, le logo seul (sans le nom) pour laisser la place à la playlist et au score */
-  @media (max-width:520px){
+  @media all{
     body[data-view="game"] .brand span, body[data-view="picker"] .brand span{display:none}
     .score span:first-child{font-size:0} .score span:first-child b{font-size:13px} /* « 3/20 » sans le mot « Morceau » */
   }
+
+  /* ---------- onglets du bas (comme une appli) ---------- */
+  .tabbar{display:none;justify-content:space-around;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  body[data-view="modes"] .tabbar, body[data-view="picker"] .tabbar, body[data-view="themes"] .tabbar, body[data-view="ranking"] .tabbar, body[data-view="account"] .tabbar,
+  body[data-view="game"]:not(.m-ask):not(.m-show) .tabbar{display:flex}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--muted);font-size:12px;font-weight:700;padding:6px 0 4px;border-radius:12px}
+  .tabbar svg{width:26px;height:26px}
+  .tabbar button.on{color:var(--text)}
+  .tabbar button:active{background:var(--hover)}
+  /* pages des onglets */
+  .tabpage{padding:20px 16px 28px}
+  .tabpage h2{margin:0 0 4px;font:var(--brand-weight,400) 38px/1.1 var(--hand);font-size-adjust:none}
+  .tabpage .sub{color:var(--muted);margin:0 0 18px}
+  .tabpage h3{margin:26px 0 10px;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+  .mode{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:16px;margin:0 0 10px;border:1px solid var(--line);border-radius:18px;
+        background:var(--panel);color:var(--text);text-align:left}
+  .mode .mico{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--mute)}
+  .mode .mico svg{width:26px;height:26px}
+  .mode b{display:block;font-size:18px} .mode small{display:block;font-size:13.5px;color:var(--muted);margin-top:2px}
+  .mode .mtx{flex:1;min-width:0}
+  .mode .chev{flex:none;font-size:26px;line-height:1;opacity:.6}
+  .mode.main{background:var(--accent);color:var(--on-accent);border-color:transparent;padding:20px 18px}
+  .mode.main .mico{background:color-mix(in srgb, var(--on-accent) 18%, transparent)}
+  .mode.main small{color:inherit;opacity:.8}
+  .mode.soon{opacity:.55;cursor:default}
+  .soonb{flex:none;font-size:11px;font-weight:800;letter-spacing:.4px;padding:4px 9px;border-radius:999px;background:var(--mute);color:var(--muted)}
+  .resume{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:10px 12px;margin:-2px 0 10px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--text);text-align:left}
+  .resume img{width:42px;height:42px;border-radius:8px;object-fit:cover;flex:none;background:var(--panel2)}
+  .resume small{display:block;color:var(--muted);font-size:12.5px} .resume b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips span{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;font-size:14px;opacity:.6}
+  .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .tiles div{aspect-ratio:1.5;border-radius:16px;padding:12px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;
+             background:var(--panel2);border:1px solid var(--line);opacity:.6}
+  .tiles b{font-size:16px}
+  /* classement (fictif pour l'instant) */
+  .seg{display:flex;gap:6px;margin:0 0 14px} .seg span{padding:7px 14px;border-radius:999px;border:1px solid var(--line);font-weight:700;font-size:13.5px;color:var(--muted)}
+  .seg span.on{background:var(--text);color:var(--bg);border-color:transparent}
+  .rank{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+  .rank li{display:flex;align-items:center;gap:12px;padding:11px 14px;border-top:1px solid var(--line)} .rank li:first-child{border-top:0}
+  .rank .pos{width:26px;text-align:center;font-weight:800;color:var(--muted)} .rank li:nth-child(-n+3) .pos{color:var(--text)}
+  .rank .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--mute);flex:none}
+  .rank .nm{flex:1;min-width:0;font-weight:700} .rank .nm small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+  .rank .pts{font-weight:800;font-variant-numeric:tabular-nums}
+  .rank li.me{background:color-mix(in srgb, var(--accent) 10%, transparent)}
+  .note{color:var(--muted);font-size:13px;margin:12px 2px 0}
+  /* compte */
+  .prof{display:flex;align-items:center;gap:14px;margin:4px 0 20px}
+  .prof .av{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:800;background:var(--text);color:var(--bg);flex:none}
+  .prof b{display:block;font-size:20px} .prof small{color:var(--muted)}
+  .rows{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
+  .rows button, .rows div{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;padding:14px 16px;border:0;border-top:1px solid var(--line);background:none;color:var(--text);text-align:left;font-size:15.5px}
+  .rows > :first-child{border-top:0} .rows span{color:var(--muted);font-size:14px} .rows .danger{color:var(--danger)}
 
   /* ---------- nuancier TEMPORAIRE (essai de couleurs en direct) ---------- */
   .swbtn{position:fixed;right:8px;top:calc(env(safe-area-inset-top) + 64px);z-index:70;width:42px;height:42px;border-radius:50%;padding:0;
          border:1px solid var(--line);background:var(--panel);box-shadow:0 4px 14px var(--shadow);font-size:20px;display:grid;place-items:center}
   .swpanel{position:fixed;z-index:71;left:10px;right:10px;bottom:10px;max-height:52vh;max-height:52dvh;overflow:auto;padding:12px 14px 14px;
            background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px var(--shadow)}
-  @media (min-width:761px){.swpanel{left:auto;right:16px;top:76px;bottom:auto;width:360px;max-height:calc(100vh - 100px)}}
   .swhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
   .swhead b{font-size:16px}
   .swhead button{border:none;background:none;color:var(--muted);font-size:18px;padding:4px 8px}
@@ -486,33 +546,6 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
 </script>
 </head>
 <body data-view="login">
-<!-- feuille de brouillon : notes griffonnées en fond (décor) -->
-<div class="paper" aria-hidden="true">
-  <span style="top:11%;left:72px;--r:-3deg">1. Titre ?</span>
-  <span style="top:17%;left:58%;--r:4deg">c'est qui déjà ??</span>
-  <span style="top:27%;left:80px;--r:2deg">2. <s>Prince</s> Madonna !</span>
-  <span style="top:38%;left:76%;--r:-8deg">+1 pt</span>
-  <span style="top:47%;left:9%;--r:-5deg">♪ la la la…</span>
-  <span style="top:58%;left:64%;--r:3deg">sur le bout de la langue</span>
-  <span style="top:66%;left:88px;--r:-2deg">3. aucune idée</span>
-  <span style="top:52%;left:88%;--r:6deg"><span class="c">7</span></span>
-  <span style="top:83%;left:70%;--r:-4deg">Total : __ / 20</span>
-  <span style="top:89%;left:14%;--r:3deg">joker !</span>
-  <span style="top:5%;left:40%;--r:-6deg">années 80 ?</span>
-  <span style="top:7%;left:76%;--r:5deg">euhhh…</span>
-  <span style="top:21%;left:28%;--r:-4deg"><s>Beyoncé</s> Rihanna ?</span>
-  <span style="top:33%;left:46%;--r:3deg">je ne sais pas !!</span>
-  <span style="top:30%;left:88%;--r:-7deg">pfff</span>
-  <span style="top:42%;left:30%;--r:-2deg">4. <s>Queen</s> <s>ABBA</s> ???</span>
-  <span style="top:55%;left:24%;--r:4deg"><s>Elvis</s> Johnny</span>
-  <span style="top:62%;left:40%;--r:-3deg">euh… attends</span>
-  <span style="top:70%;left:78%;--r:5deg">5. <s>Coldplay</s> ?</span>
-  <span style="top:74%;left:52%;--r:-5deg"><s>Oasis</s> Blur</span>
-  <span style="top:77%;left:5%;--r:2deg">je sais pas…</span>
-  <span style="top:2%;left:62%;--r:2deg">→ le refrain !</span>
-  <span style="top:93%;left:46%;--r:-3deg">hmmm</span>
-  <span style="top:86%;left:30%;--r:4deg">6. <s>Sardou</s> ???</span>
-</div>
 
 <header>
   <div class="brand">
@@ -603,6 +636,64 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
       </div>
       <div class="grid" id="plGrid"></div>
       <div class="empty" id="plEmpty" hidden></div>
+    </div>
+  </section>
+
+
+  <!-- Onglet « Jouer » : les modes de jeu (seul le solo existe pour l'instant) -->
+  <section class="view" id="vModes">
+    <div class="tabpage">
+      <h2>Jouer</h2>
+      <p class="sub">Choisis ton mode de jeu.</p>
+      <button class="mode main" id="modeSolo">
+        <span class="mico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6v1H4z"/></svg></span>
+        <span class="mtx"><b>Solo</b><small>Devine les morceaux d'une de tes playlists, à ton rythme</small></span>
+        <span class="chev">›</span>
+      </button>
+      <button class="resume" id="modeResume" hidden><img id="modeResumeImg" alt=""><span style="min-width:0"><small>Reprendre</small><b id="modeResumeName"></b></span></button>
+      <h3>Bientôt</h3>
+      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9" r="2.8"/><path d="M2 20c0-3.6 3.1-5.5 7-5.5s7 1.9 7 5.5v1H2zm15.5 1v-1c0-1.9-.7-3.4-1.9-4.4 3.4-.2 6.4 1.3 6.4 4.4v1z"/></svg></span><span class="mtx"><b>Entre amis</b><small>Une partie privée avec un code : chacun joue sur son téléphone</small></span><span class="soonb">Bientôt</span></div>
+      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span class="mtx"><b>Défi du jour</b><small>Les mêmes morceaux pour tout le monde, une fois par jour</small></span><span class="soonb">Bientôt</span></div>
+      <div class="mode soon"><span class="mico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="mtx"><b>Contre la montre</b><small>Le plus de bonnes réponses en 2 minutes</small></span><span class="soonb">Bientôt</span></div>
+    </div>
+  </section>
+
+  <!-- Onglet « Thèmes » : pas encore réel (aperçu) -->
+  <section class="view" id="vThemes">
+    <div class="tabpage">
+      <h2>Thèmes</h2>
+      <p class="sub">Des quiz tout prêts, par genre, par époque ou par artiste. Pas encore disponible : pour l'instant, joue avec tes playlists.</p>
+      <h3>Genres</h3>
+      <div class="chips"><span>Pop</span><span>Rock</span><span>Métal</span><span>Rap FR</span><span>Rap US</span><span>Électro</span><span>Variété française</span><span>Jazz</span><span>Classique</span><span>Films &amp; séries</span><span>Dessins animés</span><span>Noël</span></div>
+      <h3>Époques</h3>
+      <div class="chips"><span>Années 60</span><span>Années 70</span><span>Années 80</span><span>Années 90</span><span>Années 2000</span><span>Années 2010</span><span>Aujourd'hui</span></div>
+      <h3>Artistes</h3>
+      <div class="tiles"><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Queen</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Daft Punk</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Metallica</b></div><div><span class="soonb" style="align-self:flex-start">Bientôt</span><b>Céline Dion</b></div></div>
+    </div>
+  </section>
+
+  <!-- Onglet « Classement » : fictif pour l'instant (aperçu) -->
+  <section class="view" id="vRanking">
+    <div class="tabpage">
+      <h2>Classement</h2>
+      <div class="seg"><span class="on">Cette semaine</span><span>Amis</span><span>Toujours</span></div>
+      <ol class="rank" id="rankList"></ol>
+      <p class="note">Classement fictif : le vrai arrivera avec les comptes joueurs.</p>
+    </div>
+  </section>
+
+  <!-- Onglet « Compte » : profil et réglages -->
+  <section class="view" id="vAccount">
+    <div class="tabpage">
+      <h2>Compte</h2>
+      <div class="prof"><div class="av" id="accAv">?</div><div><b id="accName">—</b><small id="accSub">Spotify</small></div></div>
+      <div class="rows">
+        <button id="accSettings">Réglages du jeu <span>›</span></button>
+        <div>Spotify <span id="accSpotify">—</span></div>
+        <div>Deezer <span id="accDeezer">—</span></div>
+      </div>
+      <h3>Session</h3>
+      <div class="rows"><button class="danger" id="accLogout">Se déconnecter de Spotify</button></div>
     </div>
   </section>
 
@@ -747,6 +838,14 @@ for (const k of ['bt_font', 'bt_font_text']) try { const f = JSON.parse(localSto
     <input type="range" id="volume" min="0" max="1" step="0.01">
   </div>
 </footer>
+
+<!-- onglets du bas -->
+<nav class="tabbar" id="tabbar">
+  <button data-tab="modes"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg><span>Jouer</span></button>
+  <button data-tab="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Thèmes</span></button>
+  <button data-tab="ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg><span>Classement</span></button>
+  <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-3.6 3.8-5.5 7.5-5.5s6.7 1.9 7.5 5.5"/></svg><span>Compte</span></button>
+</nav>
 
 <!-- Réglages -->
 <div class="scrim" id="scrim"></div>
@@ -985,7 +1084,14 @@ const REMOTE = () => !PREVIEW() && (settings.output === 'remote' || (settings.ou
 const outMode = () => PREVIEW() ? 'preview' : REMOTE() ? 'remote' : 'page';
 
 const clientId = () => (LS.get('bt_client_id') || DEFAULT_CLIENT_ID).trim();
-const setView = v => { document.body.dataset.view = v; updateScore(); };
+const setView = v => {
+  document.body.dataset.view = v; updateScore();
+  // onglet allumé (les playlists, l'accueil d'une playlist et le jeu relèvent de « Jouer »)
+  document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === (v === 'game' || v === 'picker' ? 'modes' : v)));
+  if (v === 'modes') renderModes(); else if (v === 'ranking') renderRanking(); else if (v === 'account') renderAccount();
+};
+// l'appli a la même mise en page partout : ordinateur = version mobile (le vrai appareil, MOBILE, garde ses réglages)
+const APP = true;
 
 /* ===================== Authentification (PKCE) ===================== */
 function b64url(buf){
@@ -1964,13 +2070,13 @@ function renderTrack(){
 const FIELDS = { cover: '#cover', title: '#fTitle', artist: '#fArtist', album: '#fAlbum', year: '#fYear' };
 // Téléphone : pendant le morceau, seulement le grand micro ; une fois la réponse dévoilée, seulement les infos
 function gameLayout(){
-  const on = MOBILE && !!current && $('#endBox').hidden;
+  const on = APP && !!current && $('#endBox').hidden;
   const shown = on && (current.answered || allRevealed());
   document.body.classList.toggle('m-ask', on && !shown);
   $('#gTitle').textContent = playlist?.name || '';
   document.body.classList.toggle('m-show', shown);
   // ordinateur, morceau à deviner : ni pochette ni infos floutées, seulement le décompte (très grand) et le champ
-  document.body.classList.toggle('d-ask', !MOBILE && !!current && $('#endBox').hidden && !current.answered && !allRevealed());
+  document.body.classList.toggle('d-ask', !APP && !!current && $('#endBox').hidden && !current.answered && !allRevealed());
 }
 function applyMask(){
   gameLayout();
@@ -2313,7 +2419,7 @@ let autoNextTimer = null;
 async function afterRound(e, why){
   // téléphone : verdict = la musique s'arrête, et ne repart qu'avec le morceau suivant
   // (cette pause-là n'est pas la tienne : l'enchaînement automatique a lieu quand même)
-  const holdOn = MOBILE && e === current && !!player && !userPaused;
+  const holdOn = APP && e === current && !!player && !userPaused;
   if (holdOn && !isPaused()) { voicePaused = false; player.pause(); }
   const p = entryPoints(e), max = maxPoints(e), found = foundKeys(e, e.points);
   const head = why === 'timeout' ? pick(PH.timeout) : why === 'pass' ? pick(PH.pass)
@@ -2337,7 +2443,7 @@ async function afterRound(e, why){
     // iPhone avec les extraits : sans voix, la réponse reste aussi affichée 5 s ; avec la voix, 2 s après l'annonce
     const quiet = IOS && (player instanceof RemotePlayer || (player instanceof PreviewPlayer && !settings.voice));
     // téléphone avec les extraits : pas plus de 3 s sur l'écran de réponse (1 s après la voix)
-    const wait = MOBILE && player instanceof PreviewPlayer ? (settings.voice ? 1000 : 3000)
+    const wait = APP && player instanceof PreviewPlayer ? (settings.voice ? 1000 : 3000)
       : quiet ? 5000 : player instanceof RemotePlayer ? 400 : IOS ? 2000 : 1500;
     autoNextTimer = setTimeout(() => { if (current === e && !userPaused) next(); }, wait);
   } else if (current === e && ear.busy === 'annonce') micBusy(null); // pas d'enchaînement : le micro rouvre (commandes)
@@ -2376,7 +2482,7 @@ function watchVoicePause(){
 // Téléphone : une fois la réponse donnée (ou dévoilée), la musique reste arrêtée jusqu'au morceau suivant
 // (seul le bouton lecture, ou « play », la relance). Sur ordinateur, rien ne change.
 // Et dès que tu as appuyé pour parler (même si rien n'est compris) : elle ne repart plus avant le morceau suivant.
-const roundHold = () => MOBILE && !!current && (current.answered || allRevealed() || !!current.talked);
+const roundHold = () => APP && !!current && (current.answered || allRevealed() || !!current.talked);
 function voiceResume(){
   if (!voicePaused) return;
   // une phrase comprise attend d'être traitée (ex. « stop ») : la musique ne repart pas avant
@@ -3750,7 +3856,7 @@ setInterval(() => {
 
 // Téléphone, écran de réponse du morceau en cours : la musique est arrêtée, mais la partie « joue » encore
 // (la voix donne la réponse, puis on enchaîne). Pause = tout se fige sur cet écran ; lecture = la partie reprend.
-const onAnswerScreen = () => MOBILE && !!current && hIdx >= history_.length - 1 && (current.answered || allRevealed());
+const onAnswerScreen = () => APP && !!current && hIdx >= history_.length - 1 && (current.answered || allRevealed());
 async function togglePlay(force){ // force : true = lecture, false = pause, rien = bascule
   initMediaKeys();
   if (!current) return next();
@@ -3841,6 +3947,36 @@ $('#gBack').onclick = () => $('#mQuit').onclick();
 document.addEventListener('click', ev => { if (!$('#menu').hidden && !ev.target.closest('#menu')) menuClose(); });
 $('#mPlaylist').onclick = () => { menuClose(); if (current) musicPause(); showPicker(); };
 $('#mSettings').onclick = () => { menuClose(); openSettings(); };
+// onglets du bas
+document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => {
+  setView(b.dataset.tab);
+});
+$('#modeSolo').onclick = () => showPicker();
+function lastPlaylist(){ const id = LS.get('bt_playlist'); return id ? playlists.find(x => x.id === id) : null; }
+function renderModes(){ // « Reprendre » : la dernière playlist jouée, en un geste
+  const p = lastPlaylist(), r = $('#modeResume'); r.hidden = !p; if (!p) return;
+  $('#modeResumeName').textContent = p.name || '';
+  const img = p.images?.[0]?.url || p.picture_medium || p.image || ''; $('#modeResumeImg').src = img; $('#modeResumeImg').style.visibility = img ? '' : 'hidden';
+}
+$('#modeResume').onclick = () => { const p = lastPlaylist(); if (p) choosePlaylist(p); };
+// classement fictif : des joueurs inventés, et toi au milieu
+function renderRanking(){
+  const fake = [['Jade', 48210, 212], ['Tom', 47950, 205], ['Samia', 47600, 198], ['Inès', 47320, 190], ['Lucas', 46880, 186],
+                ['Hugo', 45120, 171], ['Nora', 44770, 166], ['Yanis', 43010, 158], ['Clara', 41890, 149]];
+  const myName = (me && (me.display_name || me.id)) || 'Toi';
+  const rows = [...fake.slice(0, 6), [myName + ' (toi)', 45500, 174, true], ...fake.slice(6)].sort((a, b) => b[1] - a[1]);
+  $('#rankList').innerHTML = rows.map((r, i) => '<li' + (r[3] ? ' class="me"' : '') + '><span class="pos">' + (i + 1) + '</span><span class="av">' + r[0][0].toUpperCase()
+    + '</span><span class="nm">' + r[0].replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;') + '<small>' + r[2] + ' parties</small></span><span class="pts">' + r[1].toLocaleString('fr-FR') + '</span></li>').join('');
+}
+function renderAccount(){
+  const name = (me && (me.display_name || me.id)) || 'Non connecté';
+  $('#accName').textContent = name; $('#accAv').textContent = (name[0] || '?').toUpperCase();
+  $('#accSub').textContent = me ? (me.product === 'premium' ? 'Spotify Premium' : 'Spotify') : '';
+  $('#accSpotify').textContent = getTok() ? 'connecté' : 'non connecté';
+  const dz = playlists.filter(p => p.src === 'deezer').length; $('#accDeezer').textContent = dz ? dz + ' playlist' + (dz > 1 ? 's' : '') : 'aucune playlist';
+}
+$('#accSettings').onclick = openSettings;
+$('#accLogout').onclick = () => logout();
 $('#mQuit').onclick = () => { // fin de la partie : le morceau en cours, pas encore joué jusqu'au bout, ne compte pas
   menuClose();
   const live = history_[history_.length - 1]; // (même si tu regardes la réponse d'un morceau précédent)
@@ -4208,11 +4344,9 @@ document.addEventListener('keydown', ev => {
   await handleRedirect();
   if (!getTok()) { setView('login'); return; }
   initPlayer();
-  await showPicker();
-  // Recharger directement la dernière playlist utilisée
-  const last = LS.get('bt_playlist');
-  const p = last && playlists.find(x => x.id === last);
-  if (p) choosePlaylist(p);
+  // accueil : l'onglet « Jouer » ; les playlists se chargent en attendant (raccourci « Reprendre » ensuite)
+  const loading = showPicker(); setView('modes');
+  await loading; renderModes();
 })();
 </script>
 <script src="https://sdk.scdn.co/spotify-player.js"></script>
